@@ -1,0 +1,6 @@
+{
+  "name": "E-Register",
+  "description": "E-Register - Bilingual Smart Notebook, Configurable Reporting & Register Management System in Bengali and English with financial bookkeeping, meeting & library registers, document archive, print-ready A4/A5 PDF/Excel export, and Gemini Search Grounding.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

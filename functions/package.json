@@ -1,0 +1,13 @@
+{
+  "name": "ics-digital-register-functions",
+  "description": "Optional Cloud Scheduler backup verification and retention functions for ICS Digital Register (Blaze plan required if deployed).",
+  "private": true,
+  "engines": {
+    "node": "20"
+  },
+  "main": "index.js",
+  "dependencies": {
+    "firebase-admin": "^13.0.1",
+    "firebase-functions": "^6.1.1"
+  }
+}

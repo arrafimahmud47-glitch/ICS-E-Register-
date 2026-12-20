@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Offline — E-Register</title>
+  <meta name="theme-color" content="#0C3468" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body class="offline-body">
+  <main class="offline-card">
+    <img src="/icons/icon-192.png" alt="E-Register Logo" width="72" height="72" class="offline-logo" />
+    <h1>আপনি এখন অফলাইনে আছেন / You Are Offline</h1>
+    <p>
+      ইন্টারনেট সংযোগ বিচ্ছিন্ন রয়েছে। আপনার তৈরি করা অফলাইন ড্রাফট ও সিঙ্ক কিউ ব্রাউজারে নিরাপদে সংরক্ষিত আছে — সংযোগ ফিরে এলে স্বয়ংক্রিয় বা ম্যানুয়াল সিঙ্ক করা যাবে।
+    </p>
+    <p class="muted">
+      Internet connection is currently unavailable. Any offline drafts saved in your browser queue remain intact and will sync cleanly once online.
+    </p>
+    <div style="text-align:left;background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:12px;margin:12px 0;font-size:0.9rem;">
+      <strong>অফলাইন বনাম অনলাইন সুবিধা / Offline vs. Online Capabilities</strong>
+      <ul style="margin:6px 0 0 18px;padding:0;">
+        <li><strong>Offline Ready:</strong> Local Mobile+Password login, Notebook &amp; Register drafts, Financial &amp; Library entry queue, Report Quality Check, Local AI guide/polishing, JSON Backup export &amp; verification.</li>
+        <li><strong>Internet Required:</strong> Google Sign-In, Firestore cloud sync, Cloud Gemini AI requests, Backup upload &amp; Public QR verification lookup (<code>verify.html</code>).</li>
+      </ul>
+    </div>
+    <div class="offline-actions">
+      <a href="/index.html" class="btn btn-primary">অ্যাপে ফিরে যান / Return to Register</a>
+      <a href="/verify.html" class="btn btn-outline">নথি যাচাই / Verify Document</a>
+    </div>
+  </main>
+</body>
+</html>

@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">E-Register</string>
+    <string name="qr_scanner_title">QR Code Scanner</string>
+    <string name="settings_qr_scanner_subtitle">Scan Wi-Fi QR codes (SSID &amp; password), website links, or public QR details</string>
+</resources>

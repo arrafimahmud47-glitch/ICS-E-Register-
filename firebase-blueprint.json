@@ -1,0 +1,778 @@
+{
+  "entities": {
+    "UserProfileSettings": {
+      "title": "UserProfileSettings",
+      "description": "User workspace preferences, role, financial opening balance, and notification settings.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "email": { "type": "string" },
+        "role": { "type": "string", "enum": ["SUPER_ADMIN", "ADMIN", "EDITOR", "VIEWER"] },
+        "workspaceName": { "type": "string" },
+        "workspaceLabel": { "type": "string" },
+        "language": { "type": "string", "enum": ["bn", "en"] },
+        "themeMode": { "type": "string", "enum": ["LIGHT", "DARK", "SYSTEM"] },
+        "openingBalancePaisa": { "type": "integer" },
+        "mfaEnabled": { "type": "boolean" },
+        "notifyTasks": { "type": "boolean" },
+        "notifyDeadlines": { "type": "boolean" },
+        "notifyBackup": { "type": "boolean" },
+        "notifySync": { "type": "boolean" },
+        "notifyDocs": { "type": "boolean" },
+        "notifyWorkflow": { "type": "boolean" },
+        "notifyMaintenance": { "type": "boolean" },
+        "notifyCertificates": { "type": "boolean" },
+        "autoBackupEnabled": { "type": "boolean" },
+        "autoReportReminderEnabled": { "type": "boolean" },
+        "storageSoftLimitMb": { "type": "integer" },
+        "retentionDays": { "type": "integer" },
+        "sessionTimeoutMinutes": { "type": "integer" },
+        "phoneMasked": { "type": "string" },
+        "phoneHash": { "type": "string" },
+        "phoneVerified": { "type": "boolean" },
+        "authProviders": { "type": "array" },
+        "phoneAuthProvider": { "type": "string", "enum": ["FIREBASE_PHONE_AUTH", "DISABLED"] },
+        "smsOtpEnabled": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "displayName", "role", "workspaceName", "language", "themeMode", "openingBalancePaisa", "createdAt", "updatedAt"]
+    },
+    "Note": {
+      "title": "Note",
+      "description": "Digital notebook entry with template, rich formatting markers, tags, favorite, and archive flags.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "content": { "type": "string" },
+        "category": { "type": "string" },
+        "tags": { "type": "array" },
+        "templateName": { "type": "string" },
+        "highlighted": { "type": "boolean" },
+        "favorite": { "type": "boolean" },
+        "archived": { "type": "boolean" },
+        "dateLabel": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "content", "category", "tags", "templateName", "highlighted", "favorite", "archived", "dateLabel", "createdAt", "updatedAt"]
+    },
+    "MeetingRecord": {
+      "title": "MeetingRecord",
+      "description": "Administrative meeting register entry with agenda, summary, resolutions, and follow-up tasks.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "refNumber": { "type": "string" },
+        "title": { "type": "string" },
+        "meetingDate": { "type": "string" },
+        "startTime": { "type": "string" },
+        "endTime": { "type": "string" },
+        "location": { "type": "string" },
+        "category": { "type": "string" },
+        "agenda": { "type": "string" },
+        "summary": { "type": "string" },
+        "decisions": { "type": "string" },
+        "followUpTasks": { "type": "string" },
+        "aggregateAttendance": { "type": "integer" },
+        "workspaceId": { "type": "string" },
+        "attachments": { "type": "array" },
+        "archived": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "refNumber", "title", "meetingDate", "startTime", "endTime", "category", "archived", "createdAt", "updatedAt"]
+    },
+    "ActivityRecord": {
+      "title": "ActivityRecord",
+      "description": "General administrative activity register entry.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "activityDate": { "type": "string" },
+        "category": { "type": "string" },
+        "description": { "type": "string" },
+        "location": { "type": "string" },
+        "relatedDocs": { "type": "string" },
+        "budgetRef": { "type": "string" },
+        "activityCount": { "type": "integer" },
+        "workspaceId": { "type": "string" },
+        "status": { "type": "string", "enum": ["PENDING", "IN_PROGRESS", "COMPLETED", "ARCHIVED"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "activityDate", "category", "status", "createdAt", "updatedAt"]
+    },
+    "FinancialTransaction": {
+      "title": "FinancialTransaction",
+      "description": "Decimal-safe BDT income or expenditure ledger transaction with immutable amount and correction history.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "txType": { "type": "string", "enum": ["INCOME", "EXPENDITURE"] },
+        "txDate": { "type": "string" },
+        "reference": { "type": "string" },
+        "category": { "type": "string" },
+        "amountPaisa": { "type": "integer" },
+        "description": { "type": "string" },
+        "receiptName": { "type": "string" },
+        "correctionNote": { "type": "string" },
+        "revisionCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "txType", "txDate", "reference", "category", "amountPaisa", "revisionCount", "createdAt", "updatedAt"]
+    },
+    "DecisionTask": {
+      "title": "DecisionTask",
+      "description": "Administrative decision and task register entry.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "itemType": { "type": "string", "enum": ["DECISION", "TASK"] },
+        "refNumber": { "type": "string" },
+        "title": { "type": "string" },
+        "decisionDate": { "type": "string" },
+        "description": { "type": "string" },
+        "responsibleRole": { "type": "string" },
+        "deadline": { "type": "string" },
+        "status": { "type": "string", "enum": ["PENDING", "IN_PROGRESS", "COMPLETED", "ARCHIVED"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "itemType", "refNumber", "title", "decisionDate", "responsibleRole", "status", "createdAt", "updatedAt"]
+    },
+    "ArchiveDocument": {
+      "title": "ArchiveDocument",
+      "description": "Document archive metadata with versioning, approval verification, file type/size validation, and sharing scope.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "category": { "type": "string" },
+        "refNumber": { "type": "string" },
+        "description": { "type": "string" },
+        "fileType": { "type": "string", "enum": ["PDF", "JPG", "JPEG", "PNG", "DOCX", "XLSX", "TXT"] },
+        "fileSizeBytes": { "type": "integer" },
+        "compressedSizeBytes": { "type": "integer" },
+        "contentHash": { "type": "string" },
+        "uploadDate": { "type": "string" },
+        "uriString": { "type": "string" },
+        "storageRemotePath": { "type": "string" },
+        "workspaceId": { "type": "string" },
+        "sharedScope": { "type": "string", "enum": ["PRIVATE", "EDITOR", "VIEWER"] },
+        "languageCode": { "type": "string", "enum": ["bn", "en", "bilingual"] },
+        "approvalStatus": { "type": "string", "enum": ["DRAFT", "SUBMITTED", "APPROVED", "ARCHIVED"] },
+        "verificationCode": { "type": "string" },
+        "approvedByLabel": { "type": "string" },
+        "approvedAtLabel": { "type": "string" },
+        "versionNumber": { "type": "integer" },
+        "previousVersionRef": { "type": "string" },
+        "revisionHistory": { "type": "array" },
+        "documentVersions": { "type": "array" },
+        "isFinancialLocked": { "type": "boolean" },
+        "archived": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "category", "refNumber", "fileType", "fileSizeBytes", "uploadDate", "sharedScope", "archived", "createdAt", "updatedAt"]
+    },
+    "DocumentVerificationReceipt": {
+      "title": "DocumentVerificationReceipt",
+      "description": "Public-safe integrity lookup receipt for QR verification without exposing private workspace data.",
+      "type": "object",
+      "properties": {
+        "verificationCode": { "type": "string" },
+        "documentId": { "type": "string" },
+        "ownerUid": { "type": "string" },
+        "publicTitle": { "type": "string" },
+        "docVersion": { "type": "string" },
+        "approvalStatus": { "type": "string", "enum": ["APPROVED", "REVOKED"] },
+        "issueDateLabel": { "type": "string" },
+        "sha256Hash": { "type": "string" },
+        "approvingAccountLabel": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["verificationCode", "documentId", "ownerUid", "publicTitle", "docVersion", "approvalStatus", "issueDateLabel", "sha256Hash", "approvingAccountLabel", "createdAt", "updatedAt"]
+    },
+    "WorkspaceMember": {
+      "title": "WorkspaceMember",
+      "description": "Workspace access permission entry managed by Administrator.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "memberName": { "type": "string" },
+        "memberEmail": { "type": "string" },
+        "role": { "type": "string", "enum": ["SUPER_ADMIN", "ADMIN", "EDITOR", "VIEWER"] },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "memberName", "memberEmail", "role", "active", "createdAt", "updatedAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Immutable administrative audit log entry.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "action": { "type": "string" },
+        "module": { "type": "string" },
+        "targetRef": { "type": "string" },
+        "summary": { "type": "string" },
+        "actorEmail": { "type": "string" },
+        "previousVersionRef": { "type": "string" },
+        "newVersionRef": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "action", "module", "summary", "createdAt"]
+    },
+    "AppNotification": {
+      "title": "AppNotification",
+      "description": "Workspace notification for deadlines, workflow, tasks, sync, maintenance, and automation activity.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "body": { "type": "string" },
+        "category": { "type": "string", "enum": ["TASK", "DEADLINE", "WORKFLOW", "BACKUP", "SYNC", "DOCUMENT", "SECURITY", "MAINTENANCE", "AUTOMATION", "CERTIFICATE"] },
+        "dedupKey": { "type": "string" },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "body", "category", "read", "createdAt", "updatedAt"]
+    },
+    "NotebookDesignConfig": {
+      "title": "NotebookDesignConfig",
+      "description": "Custom print and PDF notebook design configuration with presets, page grid/ruled styles, margins, and typography.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "presetKey": { "type": "string" },
+        "coverTitle": { "type": "string" },
+        "coverSubtitle": { "type": "string" },
+        "paperSize": { "type": "string", "enum": ["A4", "A5"] },
+        "orientation": { "type": "string", "enum": ["PORTRAIT", "LANDSCAPE"] },
+        "pageStyle": { "type": "string", "enum": ["RULED", "BLANK", "GRID"] },
+        "primaryColorHex": { "type": "string" },
+        "accentColorHex": { "type": "string" },
+        "fontSizePt": { "type": "integer" },
+        "marginPt": { "type": "integer" },
+        "pageHeading": { "type": "string" },
+        "footerText": { "type": "string" },
+        "showDateField": { "type": "boolean" },
+        "showPageNumbers": { "type": "boolean" },
+        "includeCoverPage": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "presetKey", "coverTitle", "paperSize", "orientation", "pageStyle", "primaryColorHex", "accentColorHex", "fontSizePt", "marginPt", "showDateField", "showPageNumbers", "includeCoverPage", "createdAt", "updatedAt"]
+    },
+    "CustomRegisterTemplate": {
+      "title": "CustomRegisterTemplate",
+      "description": "User-duplicated and customized register print/layout template.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "baseTemplateType": { "type": "string" },
+        "name": { "type": "string" },
+        "subtitle": { "type": "string" },
+        "paperSize": { "type": "string", "enum": ["A4", "A5"] },
+        "orientation": { "type": "string", "enum": ["PORTRAIT", "LANDSCAPE"] },
+        "includeSignatures": { "type": "boolean" },
+        "footerNote": { "type": "string" },
+        "workspaceId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "baseTemplateType", "name", "paperSize", "orientation", "includeSignatures", "createdAt", "updatedAt"]
+    },
+    "AdminWorkspace": {
+      "title": "AdminWorkspace",
+      "description": "Multi-level administrative reporting workspace (Central, District, Metropolitan, Thana, Ward, Sub-branch) with configurable deadlines and authorized access isolation.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "code": { "type": "string" },
+        "level": { "type": "string", "enum": ["CENTRAL", "DISTRICT", "METROPOLITAN", "THANA", "WARD", "SUB_BRANCH"] },
+        "parentWorkspaceName": { "type": "string" },
+        "description": { "type": "string" },
+        "deadlineDayOfMonth": { "type": "integer" },
+        "weeklyDeadlineDay": { "type": "string" },
+        "authorizedEmails": { "type": "array" },
+        "active": { "type": "boolean" },
+        "archived": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "code", "level", "deadlineDayOfMonth", "active", "createdAt", "updatedAt"]
+    },
+    "ColumnTemplate": {
+      "title": "ColumnTemplate",
+      "description": "Reusable reporting table column configuration supporting 12 column types and calculated formulas.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "moduleScope": { "type": "string" },
+        "columns": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "moduleScope", "columns", "createdAt", "updatedAt"]
+    },
+    "AdminReport": {
+      "title": "AdminReport",
+      "description": "Comprehensive 12-module administrative report with periods, review workflow, financials, library aggregates, and attachments.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "workspaceId": { "type": "string" },
+        "workspaceName": { "type": "string" },
+        "reportLevel": { "type": "string", "enum": ["CENTRAL", "DISTRICT", "METROPOLITAN", "THANA", "WARD", "SUB_BRANCH"] },
+        "periodType": { "type": "string", "enum": ["WEEKLY", "MONTHLY", "QUARTERLY", "HALF_YEARLY", "ANNUAL", "CUSTOM"] },
+        "periodLabel": { "type": "string" },
+        "startDate": { "type": "string" },
+        "endDate": { "type": "string" },
+        "submissionDeadline": { "type": "string" },
+        "title": { "type": "string" },
+        "refNumber": { "type": "string" },
+        "status": { "type": "string", "enum": ["DRAFT", "SUBMITTED", "UNDER_REVIEW", "APPROVED", "RETURNED_FOR_CORRECTION", "ARCHIVED"] },
+        "damagedOrMissingBooks": { "type": "integer" },
+        "openingBalancePaisa": { "type": "integer" },
+        "incomeEntries": { "type": "array" },
+        "expenseEntries": { "type": "array" },
+        "travelTripsCount": { "type": "integer" },
+        "travelDaysCount": { "type": "integer" },
+        "travelExpensePaisa": { "type": "integer" },
+        "travelNotes": { "type": "string" },
+        "signatureConfigs": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "workspaceId", "workspaceName", "reportLevel", "periodType", "title", "refNumber", "status", "createdAt", "updatedAt"]
+    },
+    "CustomRegisterSchema": {
+      "title": "CustomRegisterSchema",
+      "description": "User-built custom register with drag-and-drop reordered columns across 14 field types and row entries.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "category": { "type": "string" },
+        "workspaceId": { "type": "string" },
+        "sharedScope": { "type": "string", "enum": ["PRIVATE", "EDITOR", "VIEWER"] },
+        "archived": { "type": "boolean" },
+        "columns": { "type": "array" },
+        "rows": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "category", "workspaceId", "sharedScope", "archived", "columns", "rows", "createdAt", "updatedAt"]
+    },
+    "CustomReportDesign": {
+      "title": "CustomReportDesign",
+      "description": "Visual report designer configuration supporting A4/A5/Custom sizes, Original/Modern layouts, signatures, and live preview.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "subtitle": { "type": "string" },
+        "periodType": { "type": "string", "enum": ["WEEKLY", "MONTHLY", "QUARTERLY", "HALF_YEARLY", "ANNUAL", "CUSTOM"] },
+        "workspaceCategory": { "type": "string", "enum": ["CENTRAL", "DISTRICT", "METROPOLITAN", "THANA", "WARD", "SUB_BRANCH"] },
+        "templateStyle": { "type": "string", "enum": ["ORIGINAL_FORM", "MODERN_PREMIUM", "MINIMAL_ADMIN"] },
+        "paperSize": { "type": "string", "enum": ["A4", "A5", "CUSTOM"] },
+        "orientation": { "type": "string", "enum": ["PORTRAIT", "LANDSCAPE"] },
+        "showPageNumbers": { "type": "boolean" },
+        "showSignatures": { "type": "boolean" },
+        "signatureConfigs": { "type": "array" },
+        "archived": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "periodType", "workspaceCategory", "templateStyle", "paperSize", "orientation", "showPageNumbers", "showSignatures", "archived", "createdAt", "updatedAt"]
+    },
+    "LibraryBookRecord": {
+      "title": "LibraryBookRecord",
+      "description": "Administrative library inventory entry tracking total, available, issued, returned, and damaged/missing copies.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "refCode": { "type": "string" },
+        "category": { "type": "string" },
+        "totalCopies": { "type": "integer" },
+        "availableCopies": { "type": "integer" },
+        "issuedCopies": { "type": "integer" },
+        "returnedCopies": { "type": "integer" },
+        "damagedOrMissingCopies": { "type": "integer" },
+        "notes": { "type": "string" },
+        "workspaceId": { "type": "string" },
+        "archived": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "refCode", "category", "totalCopies", "availableCopies", "issuedCopies", "returnedCopies", "damagedOrMissingCopies", "workspaceId", "archived", "createdAt", "updatedAt"]
+    },
+    "BackupRecord": {
+      "title": "BackupRecord",
+      "description": "Verified backup history record with SHA-256 checksum, format, record count, and recovery-point tracking.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "backupType": { "type": "string", "enum": ["MANUAL", "SCHEDULED", "RECOVERY_POINT"] },
+        "format": { "type": "string", "enum": ["JSON", "CSV", "PDF"] },
+        "status": { "type": "string" },
+        "checksumSha256": { "type": "string" },
+        "schemaVersion": { "type": "integer" },
+        "recordCount": { "type": "integer" },
+        "sizeBytes": { "type": "integer" },
+        "summaryNote": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "backupType", "format", "status", "schemaVersion", "recordCount", "sizeBytes", "createdAt"]
+    },
+    "SystemMaintenanceLog": {
+      "title": "SystemMaintenanceLog",
+      "description": "Phase 9 transparent automation execution, sanitized error tracking, and retry history log.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "module": { "type": "string" },
+        "severity": { "type": "string", "enum": ["INFO", "WARN", "ERROR"] },
+        "message": { "type": "string" },
+        "retryCount": { "type": "integer" },
+        "resolved": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "module", "severity", "message", "retryCount", "resolved", "createdAt", "updatedAt"]
+    },
+    "PhoneLink": {
+      "title": "PhoneLink",
+      "description": "SHA-256 hashed phone uniqueness and account ownership index without plaintext phone storage.",
+      "type": "object",
+      "properties": {
+        "phoneHash": { "type": "string" },
+        "ownerUid": { "type": "string" },
+        "phoneMasked": { "type": "string" },
+        "countryCode": { "type": "string" },
+        "linkedVia": { "type": "string", "enum": ["PHONE_LOGIN", "EXISTING_LINK", "PHONE_UPDATE"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["phoneHash", "ownerUid", "phoneMasked", "countryCode", "linkedVia", "createdAt", "updatedAt"]
+    },
+    "AiAssistantSession": {
+      "title": "AiAssistantSession",
+      "description": "Privacy-consented bilingual AI assistant conversation session with PII-redacted workspace guidance turns.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "mode": { "type": "string", "enum": ["GUIDE", "SPELL_GRAMMAR", "REPORT_SUMMARY", "PDF_EXCEL_EXPLAIN", "FORM_VALIDATION", "GENERAL_QA"] },
+        "language": { "type": "string", "enum": ["bn", "en"] },
+        "privacyConsentAccepted": { "type": "boolean" },
+        "turns": { "type": "array" },
+        "lastPromptSummary": { "type": "string" },
+        "archived": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "mode", "language", "privacyConsentAccepted", "turns", "archived", "createdAt", "updatedAt"]
+    },
+    "CertificateTemplate": {
+      "title": "CertificateTemplate",
+      "description": "Reusable certificate design template supporting 9 administrative/educational categories and 4 visual styles.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "category": { "type": "string", "enum": ["COURSE_COMPLETION", "TRAINING_COMPLETION", "EDUCATIONAL_ACHIEVEMENT", "DIGITAL_SKILLS", "MONTHLY_LEARNING_ACHIEVEMENT", "ANNUAL_ACHIEVEMENT", "SPECIAL_RECOGNITION", "EXCELLENCE", "PARTICIPATION"] },
+        "style": { "type": "string", "enum": ["CLASSIC", "PREMIUM", "MODERN", "MINIMAL"] },
+        "language": { "type": "string", "enum": ["bn", "en", "bilingual"] },
+        "titleBn": { "type": "string" },
+        "titleEn": { "type": "string" },
+        "bodyTemplateBn": { "type": "string" },
+        "bodyTemplateEn": { "type": "string" },
+        "primaryColorHex": { "type": "string" },
+        "accentColorHex": { "type": "string" },
+        "defaultPaperSize": { "type": "string", "enum": ["A4", "A5"] },
+        "defaultOrientation": { "type": "string", "enum": ["PORTRAIT", "LANDSCAPE"] },
+        "requiredApprovalsCount": { "type": "integer" },
+        "archived": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "category", "style", "language", "titleBn", "titleEn", "primaryColorHex", "accentColorHex", "defaultPaperSize", "defaultOrientation", "requiredApprovalsCount", "archived", "createdAt", "updatedAt"]
+    },
+    "CertificateApplication": {
+      "title": "CertificateApplication",
+      "description": "Certificate request with eligibility check results, evidence refs, approval requirements, and lifecycle status.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "workspaceId": { "type": "string" },
+        "templateId": { "type": "string" },
+        "category": { "type": "string", "enum": ["COURSE_COMPLETION", "TRAINING_COMPLETION", "EDUCATIONAL_ACHIEVEMENT", "DIGITAL_SKILLS", "MONTHLY_LEARNING_ACHIEVEMENT", "ANNUAL_ACHIEVEMENT", "SPECIAL_RECOGNITION", "EXCELLENCE", "PARTICIPATION"] },
+        "recipientDisplayName": { "type": "string" },
+        "recipientOrgUnit": { "type": "string" },
+        "title": { "type": "string" },
+        "achievementSummary": { "type": "string" },
+        "periodLabel": { "type": "string" },
+        "sourceReportId": { "type": "string" },
+        "eligibilityScore": { "type": "integer" },
+        "eligibilityPassed": { "type": "boolean" },
+        "eligibilityNotes": { "type": "string" },
+        "requiredApprovalsCount": { "type": "integer" },
+        "approvalsCompletedCount": { "type": "integer" },
+        "status": { "type": "string", "enum": ["PENDING", "APPROVED", "REJECTED", "ISSUED"] },
+        "rejectionReason": { "type": "string" },
+        "issuedCertificateId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "workspaceId", "templateId", "category", "recipientDisplayName", "title", "periodLabel", "eligibilityScore", "eligibilityPassed", "requiredApprovalsCount", "approvalsCompletedCount", "status", "createdAt", "updatedAt"]
+    },
+    "CertificateApproval": {
+      "title": "CertificateApproval",
+      "description": "Approver decision and signatory metadata/image reference attached to a certificate application.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "applicationId": { "type": "string" },
+        "levelIndex": { "type": "integer" },
+        "approverName": { "type": "string" },
+        "approverDesignation": { "type": "string" },
+        "decision": { "type": "string", "enum": ["APPROVED", "REJECTED"] },
+        "decisionNote": { "type": "string" },
+        "signedDate": { "type": "string" },
+        "signatureImageData": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "applicationId", "levelIndex", "approverName", "approverDesignation", "decision", "signedDate", "createdAt", "updatedAt"]
+    },
+    "CertificateRecord": {
+      "title": "CertificateRecord",
+      "description": "Immutable issued certificate record locked after approval, supporting only status revocation or supersession updates.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "workspaceId": { "type": "string" },
+        "applicationId": { "type": "string" },
+        "templateId": { "type": "string" },
+        "certificateNumber": { "type": "string" },
+        "verificationCode": { "type": "string" },
+        "category": { "type": "string", "enum": ["COURSE_COMPLETION", "TRAINING_COMPLETION", "EDUCATIONAL_ACHIEVEMENT", "DIGITAL_SKILLS", "MONTHLY_LEARNING_ACHIEVEMENT", "ANNUAL_ACHIEVEMENT", "SPECIAL_RECOGNITION", "EXCELLENCE", "PARTICIPATION"] },
+        "recipientDisplayName": { "type": "string" },
+        "recipientOrgUnit": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "periodLabel": { "type": "string" },
+        "issuingDate": { "type": "string" },
+        "language": { "type": "string", "enum": ["bn", "en", "bilingual"] },
+        "issuedFromApprovalCount": { "type": "integer" },
+        "approverSignatures": { "type": "array" },
+        "sha256Digest": { "type": "string" },
+        "status": { "type": "string", "enum": ["ISSUED", "REVOKED", "SUPERSEDED"] },
+        "revokedReason": { "type": "string" },
+        "supersededByCertId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "workspaceId", "applicationId", "templateId", "certificateNumber", "verificationCode", "category", "recipientDisplayName", "title", "issuingDate", "language", "issuedFromApprovalCount", "approverSignatures", "sha256Digest", "status", "createdAt", "updatedAt"]
+    },
+    "CertificateVersion": {
+      "title": "CertificateVersion",
+      "description": "Post-issue visual customization layout version linked to an immutable issued certificate.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "certificateId": { "type": "string" },
+        "versionNumber": { "type": "integer" },
+        "style": { "type": "string", "enum": ["CLASSIC", "PREMIUM", "MODERN", "MINIMAL"] },
+        "language": { "type": "string", "enum": ["bn", "en", "bilingual"] },
+        "paperSize": { "type": "string", "enum": ["A4", "A5"] },
+        "orientation": { "type": "string", "enum": ["PORTRAIT", "LANDSCAPE"] },
+        "primaryColorHex": { "type": "string" },
+        "accentColorHex": { "type": "string" },
+        "borderStyle": { "type": "string" },
+        "fontStyle": { "type": "string" },
+        "sealStyle": { "type": "string" },
+        "customSubtitle": { "type": "string" },
+        "headerNote": { "type": "string" },
+        "footerNote": { "type": "string" },
+        "showQrCode": { "type": "boolean" },
+        "showSignatures": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "certificateId", "versionNumber", "style", "language", "paperSize", "orientation", "primaryColorHex", "accentColorHex", "borderStyle", "fontStyle", "sealStyle", "showQrCode", "showSignatures", "createdAt", "updatedAt"]
+    },
+    "CertificateAuditLog": {
+      "title": "CertificateAuditLog",
+      "description": "Append-only audit trail for certificate applications, approvals, issuances, customizations, and revocations.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "action": { "type": "string" },
+        "targetType": { "type": "string", "enum": ["APPLICATION", "APPROVAL", "CERTIFICATE", "VERSION", "TEMPLATE"] },
+        "targetId": { "type": "string" },
+        "summary": { "type": "string" },
+        "actorLabel": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "action", "targetType", "targetId", "summary", "actorLabel", "createdAt"]
+    },
+    "CertificateVerification": {
+      "title": "CertificateVerification",
+      "description": "Public-safe QR certificate verification record indexed by verificationCode without sensitive PII.",
+      "type": "object",
+      "properties": {
+        "certCode": { "type": "string" },
+        "certificateNumber": { "type": "string" },
+        "certificateId": { "type": "string" },
+        "ownerUid": { "type": "string" },
+        "recipientLabel": { "type": "string" },
+        "category": { "type": "string" },
+        "title": { "type": "string" },
+        "issuingDate": { "type": "string" },
+        "status": { "type": "string", "enum": ["VALID", "REVOKED", "SUPERSEDED"] },
+        "sha256Digest": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["certCode", "certificateNumber", "certificateId", "ownerUid", "recipientLabel", "category", "title", "issuingDate", "status", "sha256Digest", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfileSettings" },
+      "description": "User workspace profile, active role, language, and notification settings."
+    },
+    "/users/{userId}/notes/{noteId}": {
+      "schema": { "$ref": "#/entities/Note" },
+      "description": "Digital notebook entries scoped to user."
+    },
+    "/users/{userId}/meetings/{meetingId}": {
+      "schema": { "$ref": "#/entities/MeetingRecord" },
+      "description": "Meeting register records scoped to user."
+    },
+    "/users/{userId}/activities/{activityId}": {
+      "schema": { "$ref": "#/entities/ActivityRecord" },
+      "description": "General activity register records scoped to user."
+    },
+    "/users/{userId}/financial_transactions/{txId}": {
+      "schema": { "$ref": "#/entities/FinancialTransaction" },
+      "description": "Financial register income and expenditure records with auditable history."
+    },
+    "/users/{userId}/decisions/{decisionId}": {
+      "schema": { "$ref": "#/entities/DecisionTask" },
+      "description": "Decision and task register records scoped to user."
+    },
+    "/users/{userId}/documents/{docId}": {
+      "schema": { "$ref": "#/entities/ArchiveDocument" },
+      "description": "Archived document metadata scoped to user."
+    },
+    "/users/{userId}/workspace_members/{memberId}": {
+      "schema": { "$ref": "#/entities/WorkspaceMember" },
+      "description": "Role-based access permissions managed by workspace administrator."
+    },
+    "/users/{userId}/audit_logs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Append-only audit log entries."
+    },
+    "/users/{userId}/notifications/{notifId}": {
+      "schema": { "$ref": "#/entities/AppNotification" },
+      "description": "In-app notifications scoped to user."
+    },
+    "/users/{userId}/notebook_designs/{designId}": {
+      "schema": { "$ref": "#/entities/NotebookDesignConfig" },
+      "description": "Saved user notebook design presets and layout customizations."
+    },
+    "/users/{userId}/register_templates/{templateId}": {
+      "schema": { "$ref": "#/entities/CustomRegisterTemplate" },
+      "description": "Duplicated and customized register print templates scoped to user."
+    },
+    "/users/{userId}/admin_workspaces/{workspaceId}": {
+      "schema": { "$ref": "#/entities/AdminWorkspace" },
+      "description": "Multi-level administrative workspaces scoped to user."
+    },
+    "/users/{userId}/column_templates/{templateId}": {
+      "schema": { "$ref": "#/entities/ColumnTemplate" },
+      "description": "Reporting column engine templates scoped to user."
+    },
+    "/users/{userId}/admin_reports/{reportId}": {
+      "schema": { "$ref": "#/entities/AdminReport" },
+      "description": "Multi-level administrative reports with workflow review and 12 modules scoped to user."
+    },
+    "/users/{userId}/custom_registers/{registerId}": {
+      "schema": { "$ref": "#/entities/CustomRegisterSchema" },
+      "description": "Visual register builder schemas and row data scoped to user."
+    },
+    "/users/{userId}/report_designs/{designId}": {
+      "schema": { "$ref": "#/entities/CustomReportDesign" },
+      "description": "Visual smart report designer configurations scoped to user."
+    },
+    "/users/{userId}/backup_records/{backupId}": {
+      "schema": { "$ref": "#/entities/BackupRecord" },
+      "description": "Immutable backup history and pre-restore recovery point metadata scoped to user."
+    },
+    "/users/{userId}/system_logs/{logId}": {
+      "schema": { "$ref": "#/entities/SystemMaintenanceLog" },
+      "description": "Phase 9 automation, maintenance, and sanitized error retry logs scoped to user."
+    },
+    "/users/{userId}/library_books/{bookId}": {
+      "schema": { "$ref": "#/entities/LibraryBookRecord" },
+      "description": "Library inventory book catalog entries scoped to user."
+    },
+    "/users/{userId}/ai_assistant_sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/AiAssistantSession" },
+      "description": "Smart AI Assistant sessions scoped to user with consent tracking."
+    },
+    "/users/{userId}/certificate_templates/{templateId}": {
+      "schema": { "$ref": "#/entities/CertificateTemplate" },
+      "description": "Customizable certificate templates scoped to user."
+    },
+    "/users/{userId}/certificate_applications/{applicationId}": {
+      "schema": { "$ref": "#/entities/CertificateApplication" },
+      "description": "Certificate eligibility applications scoped to user."
+    },
+    "/users/{userId}/certificate_approvals/{approvalId}": {
+      "schema": { "$ref": "#/entities/CertificateApproval" },
+      "description": "Certificate approval decisions and signatory metadata scoped to user."
+    },
+    "/users/{userId}/certificates/{certificateId}": {
+      "schema": { "$ref": "#/entities/CertificateRecord" },
+      "description": "Immutable issued certificates scoped to user."
+    },
+    "/users/{userId}/certificate_versions/{versionId}": {
+      "schema": { "$ref": "#/entities/CertificateVersion" },
+      "description": "Post-issue certificate visual layout versions scoped to user."
+    },
+    "/users/{userId}/certificate_audit_logs/{logId}": {
+      "schema": { "$ref": "#/entities/CertificateAuditLog" },
+      "description": "Append-only certificate audit trail scoped to user."
+    },
+    "/public_verifications/{verificationCode}": {
+      "schema": { "$ref": "#/entities/DocumentVerificationReceipt" },
+      "description": "Public-safe integrity lookup receipts indexed by random verification code."
+    },
+    "/certificate_verification/{certCode}": {
+      "schema": { "$ref": "#/entities/CertificateVerification" },
+      "description": "Public-safe QR certificate verification records indexed by verification code."
+    },
+    "/phone_links/{phoneHash}": {
+      "schema": { "$ref": "#/entities/PhoneLink" },
+      "description": "SHA-256 hashed phone ownership index preventing duplicate account links."
+    }
+  }
+}

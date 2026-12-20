@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Document Verification — E-Register</title>
+  <meta name="theme-color" content="#0C3468" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png" />
+  <link rel="icon" type="image/png" href="/icons/icon-192.png" />
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body class="verify-body">
+  <main class="verify-card">
+    <div class="brand" style="margin-bottom:14px;">
+      <img src="/icons/icon-192.png" alt="E-Register" width="44" height="44" />
+      <div>
+        <div class="brand-title">E-Register — নথি যাচাইকরণ</div>
+        <div class="brand-sub">Public-Safe Document Integrity Verification</div>
+      </div>
+    </div>
+
+    <form id="verifyForm" class="grid" style="margin-bottom:14px;">
+      <div>
+        <label for="verifyCodeInput">ভেরিফিকেশন কোড / Verification Code</label>
+        <input id="verifyCodeInput" placeholder="VER_... বা CERT_... (e.g. VER_XXXXXXXXXXXX or CERT_XXXXXXXXXX)" required />
+      </div>
+      <div>
+        <label for="verifyHashInput">ঐচ্ছিক SHA-256 চেকসাম / Optional SHA-256 Checksum</label>
+        <input id="verifyHashInput" placeholder="Optional 64-char SHA-256 hex or select local file below" />
+      </div>
+      <div>
+        <label for="verifyFileInput">স্থানীয় ফাইল দিয়ে SHA-256 মেলান (ঐচ্ছিক)</label>
+        <input id="verifyFileInput" type="file" />
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button type="submit" class="btn btn-primary">যাচাই করুন / Verify Now</button>
+        <a href="/index.html" class="btn btn-outline">অ্যাপে ফিরে যান</a>
+      </div>
+    </form>
+
+    <div id="verifyResult" class="list-item" style="display:none;"></div>
+
+    <p class="muted" style="margin-top:14px;font-size:0.8rem;">
+      <strong>Notice / সতর্কীকরণ:</strong> Integrity verification only — not a legal digital signature. কেবল অনুমোদিত ডকুমেন্ট আইডি, সংস্করণ, তারিখ ও হ্যাশ প্রদর্শিত হয়; ব্যক্তিগত বা প্রাইভেট ওয়ার্কস্পেস তথ্য কখনোই প্রকাশ করা হয় না।
+    </p>
+  </main>
+
+  <script type="module" src="/js/verify.js"></script>
+</body>
+</html>

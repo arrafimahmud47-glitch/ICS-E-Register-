@@ -1,0 +1,1102 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidRole(role) {
+      return role in ['SUPER_ADMIN', 'ADMIN', 'EDITOR', 'VIEWER'];
+    }
+
+    function canKeepOrDowngradeRole(oldRole, newRole) {
+      return newRole == oldRole ||
+        oldRole == 'SUPER_ADMIN' ||
+        (oldRole == 'ADMIN' && newRole in ['EDITOR', 'VIEWER']) ||
+        (oldRole == 'EDITOR' && newRole == 'VIEWER');
+    }
+
+    function isValidStatus(status) {
+      return status in ['PENDING', 'IN_PROGRESS', 'COMPLETED', 'ARCHIVED'];
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.userId == userId &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+        (!('email' in data) || (data.email is string && data.email.size() <= 120)) &&
+        data.role is string && isValidRole(data.role) &&
+        data.workspaceName is string && data.workspaceName.size() >= 1 && data.workspaceName.size() <= 100 &&
+        (!('workspaceLabel' in data) || (data.workspaceLabel is string && data.workspaceLabel.size() <= 80)) &&
+        data.language in ['bn', 'en'] &&
+        data.themeMode in ['LIGHT', 'DARK', 'SYSTEM'] &&
+        data.openingBalancePaisa is int && data.openingBalancePaisa >= 0 &&
+        (!('mfaEnabled' in data) || data.mfaEnabled is bool) &&
+        (!('notifyTasks' in data) || data.notifyTasks is bool) &&
+        (!('notifyDeadlines' in data) || data.notifyDeadlines is bool) &&
+        (!('notifyBackup' in data) || data.notifyBackup is bool) &&
+        (!('notifySync' in data) || data.notifySync is bool) &&
+        (!('notifyDocs' in data) || data.notifyDocs is bool) &&
+        (!('notifyWorkflow' in data) || data.notifyWorkflow is bool) &&
+        (!('notifyMaintenance' in data) || data.notifyMaintenance is bool) &&
+        (!('notifyCertificates' in data) || data.notifyCertificates is bool) &&
+        (!('autoBackupEnabled' in data) || data.autoBackupEnabled is bool) &&
+        (!('autoReportReminderEnabled' in data) || data.autoReportReminderEnabled is bool) &&
+        (!('storageSoftLimitMb' in data) || (data.storageSoftLimitMb is int && data.storageSoftLimitMb >= 50 && data.storageSoftLimitMb <= 1024)) &&
+        (!('retentionDays' in data) || (data.retentionDays is int && data.retentionDays >= 30 && data.retentionDays <= 3650)) &&
+        (!('sessionTimeoutMinutes' in data) || (data.sessionTimeoutMinutes is int && data.sessionTimeoutMinutes >= 5 && data.sessionTimeoutMinutes <= 1440)) &&
+        (!('phoneMasked' in data) || (data.phoneMasked is string && data.phoneMasked.size() <= 30)) &&
+        (!('phoneHash' in data) || (data.phoneHash is string && data.phoneHash.size() <= 128)) &&
+        (!('phoneVerified' in data) || data.phoneVerified is bool) &&
+        (!('authProviders' in data) || (data.authProviders is list && data.authProviders.size() <= 10 && (data.authProviders.size() == 0 || data.authProviders[0] is string))) &&
+        (!('phoneAuthProvider' in data) || data.phoneAuthProvider in ['FIREBASE_PHONE_AUTH', 'DISABLED']) &&
+        (!('smsOtpEnabled' in data) || data.smsOtpEnabled is bool) &&
+        (!('backupScheduleFrequency' in data) || data.backupScheduleFrequency in ['OFF', 'DAILY', 'WEEKLY', 'MONTHLY']) &&
+        (!('dailyRetention' in data) || (data.dailyRetention is int && data.dailyRetention >= 1 && data.dailyRetention <= 30)) &&
+        (!('weeklyRetention' in data) || (data.weeklyRetention is int && data.weeklyRetention >= 1 && data.weeklyRetention <= 24)) &&
+        (!('monthlyRetention' in data) || (data.monthlyRetention is int && data.monthlyRetention >= 1 && data.monthlyRetention <= 36)) &&
+        (!('autoPruneBackups' in data) || data.autoPruneBackups is bool) &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidPhoneLink(data, phoneHash) {
+      return data.phoneHash == phoneHash &&
+        data.ownerUid == request.auth.uid &&
+        data.phoneMasked is string && data.phoneMasked.size() >= 6 && data.phoneMasked.size() <= 30 &&
+        data.countryCode is string && data.countryCode.size() >= 2 && data.countryCode.size() <= 8 &&
+        data.linkedVia in ['PHONE_LOGIN', 'EXISTING_LINK', 'PHONE_UPDATE'] &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidNote(data, userId) {
+      return data.userId == userId &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+        data.content is string && data.content.size() <= 20000 &&
+        data.category is string && data.category.size() >= 1 && data.category.size() <= 60 &&
+        data.tags is list && data.tags.size() <= 10 && (data.tags.size() == 0 || data.tags[0] is string) &&
+        data.templateName is string && data.templateName.size() >= 1 && data.templateName.size() <= 60 &&
+        data.highlighted is bool &&
+        data.favorite is bool &&
+        data.archived is bool &&
+        data.dateLabel is string && data.dateLabel.size() >= 1 && data.dateLabel.size() <= 40 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidMeeting(data, userId) {
+      return data.userId == userId &&
+        data.refNumber is string && data.refNumber.size() >= 1 && data.refNumber.size() <= 50 &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+        data.meetingDate is string && data.meetingDate.size() >= 1 && data.meetingDate.size() <= 30 &&
+        data.startTime is string && data.startTime.size() >= 1 && data.startTime.size() <= 20 &&
+        data.endTime is string && data.endTime.size() >= 1 && data.endTime.size() <= 20 &&
+        (!('location' in data) || (data.location is string && data.location.size() <= 160)) &&
+        data.category is string && data.category.size() >= 1 && data.category.size() <= 60 &&
+        (!('agenda' in data) || (data.agenda is string && data.agenda.size() <= 5000)) &&
+        (!('summary' in data) || (data.summary is string && data.summary.size() <= 10000)) &&
+        (!('decisions' in data) || (data.decisions is string && data.decisions.size() <= 5000)) &&
+        (!('followUpTasks' in data) || (data.followUpTasks is string && data.followUpTasks.size() <= 5000)) &&
+        (!('aggregateAttendance' in data) || (data.aggregateAttendance is int && data.aggregateAttendance >= 0 && data.aggregateAttendance <= 1000000)) &&
+        (!('workspaceId' in data) || (data.workspaceId is string && data.workspaceId.size() <= 60)) &&
+        (!('attachments' in data) || (data.attachments is list && data.attachments.size() <= 10 && (data.attachments.size() == 0 || data.attachments[0] is string))) &&
+        data.archived is bool &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidActivity(data, userId) {
+      return data.userId == userId &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+        data.activityDate is string && data.activityDate.size() >= 1 && data.activityDate.size() <= 30 &&
+        data.category is string && data.category.size() >= 1 && data.category.size() <= 60 &&
+        (!('description' in data) || (data.description is string && data.description.size() <= 5000)) &&
+        (!('location' in data) || (data.location is string && data.location.size() <= 160)) &&
+        (!('relatedDocs' in data) || (data.relatedDocs is string && data.relatedDocs.size() <= 500)) &&
+        (!('budgetRef' in data) || (data.budgetRef is string && data.budgetRef.size() <= 80)) &&
+        (!('activityCount' in data) || (data.activityCount is int && data.activityCount >= 1 && data.activityCount <= 10000)) &&
+        (!('workspaceId' in data) || (data.workspaceId is string && data.workspaceId.size() <= 60)) &&
+        data.status is string && isValidStatus(data.status) &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidTransaction(data, userId) {
+      return data.userId == userId &&
+        data.txType in ['INCOME', 'EXPENDITURE'] &&
+        data.txDate is string && data.txDate.size() >= 1 && data.txDate.size() <= 30 &&
+        data.reference is string && data.reference.size() >= 1 && data.reference.size() <= 60 &&
+        data.category is string && data.category.size() >= 1 && data.category.size() <= 60 &&
+        data.amountPaisa is int && data.amountPaisa > 0 && data.amountPaisa <= 100000000000 &&
+        (!('description' in data) || (data.description is string && data.description.size() <= 1000)) &&
+        (!('receiptName' in data) || (data.receiptName is string && data.receiptName.size() <= 200)) &&
+        (!('correctionNote' in data) || (data.correctionNote is string && data.correctionNote.size() <= 500)) &&
+        data.revisionCount is int && data.revisionCount >= 0 && data.revisionCount <= 1000 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidDecision(data, userId) {
+      return data.userId == userId &&
+        data.itemType in ['DECISION', 'TASK'] &&
+        data.refNumber is string && data.refNumber.size() >= 1 && data.refNumber.size() <= 50 &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+        data.decisionDate is string && data.decisionDate.size() >= 1 && data.decisionDate.size() <= 30 &&
+        (!('description' in data) || (data.description is string && data.description.size() <= 5000)) &&
+        data.responsibleRole is string && data.responsibleRole.size() >= 1 && data.responsibleRole.size() <= 80 &&
+        (!('deadline' in data) || (data.deadline is string && data.deadline.size() <= 30)) &&
+        data.status is string && isValidStatus(data.status) &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidArchiveDocument(data, userId) {
+      return data.userId == userId &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+        data.category is string && data.category.size() >= 1 && data.category.size() <= 60 &&
+        data.refNumber is string && data.refNumber.size() >= 1 && data.refNumber.size() <= 60 &&
+        (!('description' in data) || (data.description is string && data.description.size() <= 1000)) &&
+        data.fileType in ['PDF', 'JPG', 'JPEG', 'PNG', 'DOCX', 'XLSX', 'TXT'] &&
+        data.fileSizeBytes is int && data.fileSizeBytes >= 0 && data.fileSizeBytes <= 26214400 &&
+        (!('compressedSizeBytes' in data) || (data.compressedSizeBytes is int && data.compressedSizeBytes >= 0 && data.compressedSizeBytes <= 26214400)) &&
+        (!('contentHash' in data) || (data.contentHash is string && data.contentHash.size() <= 128)) &&
+        data.uploadDate is string && data.uploadDate.size() >= 1 && data.uploadDate.size() <= 30 &&
+        (!('uriString' in data) || (data.uriString is string && data.uriString.size() <= 1000)) &&
+        (!('storageRemotePath' in data) || (data.storageRemotePath is string && data.storageRemotePath.size() <= 300)) &&
+        (!('workspaceId' in data) || (data.workspaceId is string && data.workspaceId.size() <= 60)) &&
+        data.sharedScope in ['PRIVATE', 'EDITOR', 'VIEWER'] &&
+        (!('languageCode' in data) || data.languageCode in ['bn', 'en', 'bilingual']) &&
+        (!('approvalStatus' in data) || data.approvalStatus in ['DRAFT', 'SUBMITTED', 'APPROVED', 'ARCHIVED']) &&
+        (!('verificationCode' in data) || (data.verificationCode is string && data.verificationCode.size() <= 64)) &&
+        (!('approvedByLabel' in data) || (data.approvedByLabel is string && data.approvedByLabel.size() <= 120)) &&
+        (!('approvedAtLabel' in data) || (data.approvedAtLabel is string && data.approvedAtLabel.size() <= 40)) &&
+        (!('versionNumber' in data) || (data.versionNumber is int && data.versionNumber >= 1 && data.versionNumber <= 1000)) &&
+        (!('previousVersionRef' in data) || (data.previousVersionRef is string && data.previousVersionRef.size() <= 120)) &&
+        (!('revisionHistory' in data) || (data.revisionHistory is list && data.revisionHistory.size() <= 50 && (data.revisionHistory.size() == 0 || data.revisionHistory[0] is string))) &&
+        (!('documentVersions' in data) || (data.documentVersions is list && data.documentVersions.size() <= 25 && (data.documentVersions.size() == 0 || data.documentVersions[0] is map))) &&
+        (!('isFinancialLocked' in data) || data.isFinancialLocked is bool) &&
+        data.archived is bool &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidPublicVerification(data, code) {
+      return data.verificationCode == code &&
+        data.documentId is string && data.documentId.size() >= 1 && data.documentId.size() <= 128 &&
+        data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128 &&
+        data.publicTitle is string && data.publicTitle.size() >= 1 && data.publicTitle.size() <= 160 &&
+        data.docVersion is string && data.docVersion.size() >= 1 && data.docVersion.size() <= 30 &&
+        data.approvalStatus in ['APPROVED', 'REVOKED'] &&
+        data.issueDateLabel is string && data.issueDateLabel.size() >= 1 && data.issueDateLabel.size() <= 40 &&
+        data.sha256Hash is string && data.sha256Hash.size() <= 128 &&
+        data.approvingAccountLabel is string && data.approvingAccountLabel.size() >= 1 && data.approvingAccountLabel.size() <= 120 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidWorkspaceMember(data, userId) {
+      return data.userId == userId &&
+        data.memberName is string && data.memberName.size() >= 1 && data.memberName.size() <= 80 &&
+        data.memberEmail is string && data.memberEmail.size() >= 3 && data.memberEmail.size() <= 120 &&
+        data.role is string && isValidRole(data.role) &&
+        data.active is bool &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidAuditLog(data, userId) {
+      return data.userId == userId &&
+        data.action is string && data.action.size() >= 1 && data.action.size() <= 60 &&
+        data.module is string && data.module.size() >= 1 && data.module.size() <= 60 &&
+        (!('targetRef' in data) || (data.targetRef is string && data.targetRef.size() <= 100)) &&
+        data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 500 &&
+        (!('actorEmail' in data) || (data.actorEmail is string && data.actorEmail.size() <= 120)) &&
+        (!('previousVersionRef' in data) || (data.previousVersionRef is string && data.previousVersionRef.size() <= 120)) &&
+        (!('newVersionRef' in data) || (data.newVersionRef is string && data.newVersionRef.size() <= 120)) &&
+        data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidNotification(data, userId) {
+      return data.userId == userId &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+        data.body is string && data.body.size() >= 1 && data.body.size() <= 500 &&
+        data.category in ['TASK', 'DEADLINE', 'WORKFLOW', 'BACKUP', 'SYNC', 'DOCUMENT', 'SECURITY', 'MAINTENANCE', 'AUTOMATION', 'CERTIFICATE'] &&
+        (!('dedupKey' in data) || (data.dedupKey is string && data.dedupKey.size() <= 120)) &&
+        data.read is bool &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidSystemLog(data, userId) {
+      return data.userId == userId &&
+        data.module is string && data.module.size() >= 1 && data.module.size() <= 60 &&
+        data.severity in ['INFO', 'WARN', 'ERROR'] &&
+        data.message is string && data.message.size() >= 1 && data.message.size() <= 500 &&
+        data.retryCount is int && data.retryCount >= 0 && data.retryCount <= 100 &&
+        data.resolved is bool &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidNotebookDesign(data, userId) {
+      return data.userId == userId &&
+        data.presetKey is string && data.presetKey.size() >= 1 && data.presetKey.size() <= 40 &&
+        data.coverTitle is string && data.coverTitle.size() >= 1 && data.coverTitle.size() <= 120 &&
+        (!('coverSubtitle' in data) || (data.coverSubtitle is string && data.coverSubtitle.size() <= 160)) &&
+        data.paperSize in ['A4', 'A5'] &&
+        data.orientation in ['PORTRAIT', 'LANDSCAPE'] &&
+        data.pageStyle in ['RULED', 'BLANK', 'GRID'] &&
+        data.primaryColorHex is string && data.primaryColorHex.size() >= 4 && data.primaryColorHex.size() <= 12 &&
+        data.accentColorHex is string && data.accentColorHex.size() >= 4 && data.accentColorHex.size() <= 12 &&
+        data.fontSizePt is int && data.fontSizePt >= 8 && data.fontSizePt <= 18 &&
+        data.marginPt is int && data.marginPt >= 16 && data.marginPt <= 72 &&
+        (!('pageHeading' in data) || (data.pageHeading is string && data.pageHeading.size() <= 120)) &&
+        (!('footerText' in data) || (data.footerText is string && data.footerText.size() <= 120)) &&
+        data.showDateField is bool &&
+        data.showPageNumbers is bool &&
+        data.includeCoverPage is bool &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidRegisterTemplate(data, userId) {
+      return data.userId == userId &&
+        data.baseTemplateType is string && data.baseTemplateType.size() >= 1 && data.baseTemplateType.size() <= 60 &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+        (!('subtitle' in data) || (data.subtitle is string && data.subtitle.size() <= 160)) &&
+        data.paperSize in ['A4', 'A5', 'CUSTOM'] &&
+        data.orientation in ['PORTRAIT', 'LANDSCAPE'] &&
+        data.includeSignatures is bool &&
+        (!('footerNote' in data) || (data.footerNote is string && data.footerNote.size() <= 120)) &&
+        (!('workspaceId' in data) || (data.workspaceId is string && data.workspaceId.size() <= 60)) &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidAdminWorkspace(data, userId) {
+      return data.userId == userId &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+        data.code is string && data.code.size() >= 1 && data.code.size() <= 40 &&
+        data.level in ['CENTRAL', 'DISTRICT', 'METROPOLITAN', 'THANA', 'WARD', 'SUB_BRANCH'] &&
+        (!('parentWorkspaceName' in data) || (data.parentWorkspaceName is string && data.parentWorkspaceName.size() <= 120)) &&
+        (!('description' in data) || (data.description is string && data.description.size() <= 500)) &&
+        data.deadlineDayOfMonth is int && data.deadlineDayOfMonth >= 1 && data.deadlineDayOfMonth <= 28 &&
+        (!('weeklyDeadlineDay' in data) || (data.weeklyDeadlineDay is string && data.weeklyDeadlineDay.size() <= 20)) &&
+        (!('authorizedEmails' in data) || (data.authorizedEmails is list && data.authorizedEmails.size() <= 30 && (data.authorizedEmails.size() == 0 || data.authorizedEmails[0] is string))) &&
+        data.active is bool &&
+        (!('archived' in data) || data.archived is bool) &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidBackupRecord(data, userId) {
+      return data.userId == userId &&
+        data.backupType in ['MANUAL', 'SCHEDULED', 'RECOVERY_POINT'] &&
+        data.format in ['JSON', 'CSV', 'PDF'] &&
+        data.status is string && data.status.size() >= 1 && data.status.size() <= 30 &&
+        (!('checksumSha256' in data) || (data.checksumSha256 is string && data.checksumSha256.size() <= 128)) &&
+        data.schemaVersion is int && data.schemaVersion >= 1 && data.schemaVersion <= 100 &&
+        data.recordCount is int && data.recordCount >= 0 && data.recordCount <= 1000000 &&
+        data.sizeBytes is int && data.sizeBytes >= 0 && data.sizeBytes <= 100000000 &&
+        (!('summaryNote' in data) || (data.summaryNote is string && data.summaryNote.size() <= 300)) &&
+        data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidColumnTemplate(data, userId) {
+      return data.userId == userId &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+        data.moduleScope is string && data.moduleScope.size() >= 1 && data.moduleScope.size() <= 60 &&
+        data.columns is list && data.columns.size() >= 1 && data.columns.size() <= 30 && data.columns[0] is map &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidAdminReport(data, userId) {
+      return data.userId == userId &&
+        data.workspaceId is string && data.workspaceId.size() >= 1 && data.workspaceId.size() <= 60 &&
+        data.workspaceName is string && data.workspaceName.size() >= 1 && data.workspaceName.size() <= 120 &&
+        data.reportLevel in ['CENTRAL', 'DISTRICT', 'METROPOLITAN', 'THANA', 'WARD', 'SUB_BRANCH'] &&
+        data.periodType in ['WEEKLY', 'MONTHLY', 'QUARTERLY', 'HALF_YEARLY', 'ANNUAL', 'CUSTOM'] &&
+        (!('periodLabel' in data) || (data.periodLabel is string && data.periodLabel.size() <= 80)) &&
+        (!('startDate' in data) || (data.startDate is string && data.startDate.size() <= 30)) &&
+        (!('endDate' in data) || (data.endDate is string && data.endDate.size() <= 30)) &&
+        (!('submissionDeadline' in data) || (data.submissionDeadline is string && data.submissionDeadline.size() <= 30)) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+        data.refNumber is string && data.refNumber.size() >= 1 && data.refNumber.size() <= 60 &&
+        data.status in ['DRAFT', 'SUBMITTED', 'UNDER_REVIEW', 'APPROVED', 'RETURNED_FOR_CORRECTION', 'ARCHIVED'] &&
+        (!('includeBismillahHeader' in data) || data.includeBismillahHeader is bool) &&
+        (!('openingBalancePaisa' in data) || (data.openingBalancePaisa is int && data.openingBalancePaisa >= 0)) &&
+        (!('incomeEntries' in data) || (data.incomeEntries is list && data.incomeEntries.size() <= 50 && (data.incomeEntries.size() == 0 || data.incomeEntries[0] is map))) &&
+        (!('expenseEntries' in data) || (data.expenseEntries is list && data.expenseEntries.size() <= 50 && (data.expenseEntries.size() == 0 || data.expenseEntries[0] is map))) &&
+        (!('revisionHistory' in data) || (data.revisionHistory is list && data.revisionHistory.size() <= 50 && (data.revisionHistory.size() == 0 || data.revisionHistory[0] is string))) &&
+        (!('attachmentRefs' in data) || (data.attachmentRefs is list && data.attachmentRefs.size() <= 20 && (data.attachmentRefs.size() == 0 || data.attachmentRefs[0] is string))) &&
+        (!('customColumnRows' in data) || (data.customColumnRows is list && data.customColumnRows.size() <= 50 && (data.customColumnRows.size() == 0 || data.customColumnRows[0] is map))) &&
+        (!('previousPeriodValue' in data) || data.previousPeriodValue is number) &&
+        (!('currentPeriodValue' in data) || data.currentPeriodValue is number) &&
+        (!('targetValue' in data) || data.targetValue is number) &&
+        (!('achievementValue' in data) || data.achievementValue is number) &&
+        (!('isRevision' in data) || data.isRevision is bool) &&
+        (!('revisionNote' in data) || (data.revisionNote is string && data.revisionNote.size() <= 500)) &&
+        (!('damagedOrMissingBooks' in data) || (data.damagedOrMissingBooks is int && data.damagedOrMissingBooks >= 0 && data.damagedOrMissingBooks <= 1000000)) &&
+        (!('travelTripsCount' in data) || (data.travelTripsCount is int && data.travelTripsCount >= 0 && data.travelTripsCount <= 100000)) &&
+        (!('travelDaysCount' in data) || (data.travelDaysCount is int && data.travelDaysCount >= 0 && data.travelDaysCount <= 100000)) &&
+        (!('travelExpensePaisa' in data) || (data.travelExpensePaisa is int && data.travelExpensePaisa >= 0)) &&
+        (!('travelNotes' in data) || (data.travelNotes is string && data.travelNotes.size() <= 2000)) &&
+        (!('signatureConfigs' in data) || (data.signatureConfigs is list && data.signatureConfigs.size() <= 8 && (data.signatureConfigs.size() == 0 || data.signatureConfigs[0] is map))) &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidLibraryBook(data, userId) {
+      return data.userId == userId &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+        data.refCode is string && data.refCode.size() >= 1 && data.refCode.size() <= 60 &&
+        data.category is string && data.category.size() >= 1 && data.category.size() <= 60 &&
+        data.totalCopies is int && data.totalCopies >= 0 && data.totalCopies <= 1000000 &&
+        data.availableCopies is int && data.availableCopies >= 0 && data.availableCopies <= 1000000 &&
+        data.issuedCopies is int && data.issuedCopies >= 0 && data.issuedCopies <= 1000000 &&
+        data.returnedCopies is int && data.returnedCopies >= 0 && data.returnedCopies <= 1000000 &&
+        data.damagedOrMissingCopies is int && data.damagedOrMissingCopies >= 0 && data.damagedOrMissingCopies <= 1000000 &&
+        (data.availableCopies + data.issuedCopies + data.damagedOrMissingCopies <= data.totalCopies) &&
+        (!('notes' in data) || (data.notes is string && data.notes.size() <= 2000)) &&
+        data.workspaceId is string && data.workspaceId.size() >= 1 && data.workspaceId.size() <= 60 &&
+        data.archived is bool &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidCustomRegister(data, userId) {
+      return data.userId == userId &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 140 &&
+        (!('description' in data) || (data.description is string && data.description.size() <= 1000)) &&
+        data.category is string && data.category.size() >= 1 && data.category.size() <= 80 &&
+        data.workspaceId is string && data.workspaceId.size() >= 1 && data.workspaceId.size() <= 60 &&
+        data.sharedScope in ['PRIVATE', 'EDITOR', 'VIEWER'] &&
+        data.archived is bool &&
+        data.columns is list && data.columns.size() >= 1 && data.columns.size() <= 30 && data.columns[0] is map &&
+        data.rows is list && data.rows.size() <= 200 && (data.rows.size() == 0 || data.rows[0] is map) &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidReportDesign(data, userId) {
+      return data.userId == userId &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+        (!('subtitle' in data) || (data.subtitle is string && data.subtitle.size() <= 200)) &&
+        data.periodType in ['WEEKLY', 'MONTHLY', 'QUARTERLY', 'HALF_YEARLY', 'ANNUAL', 'CUSTOM'] &&
+        (!('periodLabel' in data) || (data.periodLabel is string && data.periodLabel.size() <= 80)) &&
+        (!('startDate' in data) || (data.startDate is string && data.startDate.size() <= 30)) &&
+        (!('endDate' in data) || (data.endDate is string && data.endDate.size() <= 30)) &&
+        (!('workspaceId' in data) || (data.workspaceId is string && data.workspaceId.size() <= 60)) &&
+        data.workspaceCategory in ['CENTRAL', 'DISTRICT', 'METROPOLITAN', 'THANA', 'WARD', 'SUB_BRANCH'] &&
+        data.templateStyle in ['ORIGINAL_FORM', 'MODERN_PREMIUM', 'MINIMAL_ADMIN'] &&
+        (!('includedSections' in data) || (data.includedSections is list && data.includedSections.size() <= 20 && (data.includedSections.size() == 0 || data.includedSections[0] is string))) &&
+        (!('columnHeadings' in data) || (data.columnHeadings is list && data.columnHeadings.size() <= 20 && (data.columnHeadings.size() == 0 || data.columnHeadings[0] is string))) &&
+        (!('tableWidthWeights' in data) || (data.tableWidthWeights is list && data.tableWidthWeights.size() <= 20 && (data.tableWidthWeights.size() == 0 || data.tableWidthWeights[0] is int))) &&
+        data.paperSize in ['A4', 'A5', 'CUSTOM'] &&
+        (!('customWidthPt' in data) || (data.customWidthPt is int && data.customWidthPt >= 200 && data.customWidthPt <= 2000)) &&
+        (!('customHeightPt' in data) || (data.customHeightPt is int && data.customHeightPt >= 200 && data.customHeightPt <= 3000)) &&
+        data.orientation in ['PORTRAIT', 'LANDSCAPE'] &&
+        (!('headerText' in data) || (data.headerText is string && data.headerText.size() <= 160)) &&
+        (!('footerText' in data) || (data.footerText is string && data.footerText.size() <= 160)) &&
+        data.showPageNumbers is bool &&
+        data.showSignatures is bool &&
+        (!('signatureLabels' in data) || (data.signatureLabels is list && data.signatureLabels.size() <= 6 && (data.signatureLabels.size() == 0 || data.signatureLabels[0] is string))) &&
+        (!('signatureConfigs' in data) || (data.signatureConfigs is list && data.signatureConfigs.size() <= 8 && (data.signatureConfigs.size() == 0 || data.signatureConfigs[0] is map))) &&
+        (!('notesAndRemarks' in data) || (data.notesAndRemarks is string && data.notesAndRemarks.size() <= 3000)) &&
+        (!('includeBismillahOptional' in data) || data.includeBismillahOptional is bool) &&
+        data.archived is bool &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidCertCategory(category) {
+      return category in [
+        'COURSE_COMPLETION',
+        'TRAINING_COMPLETION',
+        'EDUCATIONAL_ACHIEVEMENT',
+        'DIGITAL_SKILLS',
+        'MONTHLY_LEARNING_ACHIEVEMENT',
+        'ANNUAL_ACHIEVEMENT',
+        'SPECIAL_RECOGNITION',
+        'EXCELLENCE',
+        'PARTICIPATION'
+      ];
+    }
+
+    function isValidCertStyle(style) {
+      return style in ['CLASSIC', 'PREMIUM', 'MODERN', 'MINIMAL'];
+    }
+
+    function isValidAiAssistantSession(data, userId) {
+      return data.userId == userId &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+        data.mode in ['GUIDE', 'SPELL_GRAMMAR', 'REPORT_SUMMARY', 'PDF_EXCEL_EXPLAIN', 'FORM_VALIDATION', 'GENERAL_QA'] &&
+        data.language in ['bn', 'en'] &&
+        data.privacyConsentAccepted is bool &&
+        data.turns is list && data.turns.size() <= 80 && (data.turns.size() == 0 || data.turns[0] is map) &&
+        (!('lastPromptSummary' in data) || (data.lastPromptSummary is string && data.lastPromptSummary.size() <= 500)) &&
+        data.archived is bool &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidCertificateTemplate(data, userId) {
+      return data.userId == userId &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+        isValidCertCategory(data.category) &&
+        isValidCertStyle(data.style) &&
+        data.language in ['bn', 'en', 'bilingual'] &&
+        data.titleBn is string && data.titleBn.size() >= 1 && data.titleBn.size() <= 160 &&
+        data.titleEn is string && data.titleEn.size() >= 1 && data.titleEn.size() <= 160 &&
+        (!('bodyTemplateBn' in data) || (data.bodyTemplateBn is string && data.bodyTemplateBn.size() <= 2000)) &&
+        (!('bodyTemplateEn' in data) || (data.bodyTemplateEn is string && data.bodyTemplateEn.size() <= 2000)) &&
+        data.primaryColorHex is string && data.primaryColorHex.size() >= 4 && data.primaryColorHex.size() <= 12 &&
+        data.accentColorHex is string && data.accentColorHex.size() >= 4 && data.accentColorHex.size() <= 12 &&
+        data.defaultPaperSize in ['A4', 'A5'] &&
+        data.defaultOrientation in ['PORTRAIT', 'LANDSCAPE'] &&
+        data.requiredApprovalsCount is int && data.requiredApprovalsCount >= 1 && data.requiredApprovalsCount <= 4 &&
+        data.archived is bool &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidCertificateApplication(data, userId) {
+      return data.userId == userId &&
+        data.workspaceId is string && data.workspaceId.size() >= 1 && data.workspaceId.size() <= 60 &&
+        data.templateId is string && data.templateId.size() >= 1 && data.templateId.size() <= 128 &&
+        isValidCertCategory(data.category) &&
+        data.recipientDisplayName is string && data.recipientDisplayName.size() >= 1 && data.recipientDisplayName.size() <= 120 &&
+        (!('recipientOrgUnit' in data) || (data.recipientOrgUnit is string && data.recipientOrgUnit.size() <= 120)) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+        (!('achievementSummary' in data) || (data.achievementSummary is string && data.achievementSummary.size() <= 2000)) &&
+        data.periodLabel is string && data.periodLabel.size() >= 1 && data.periodLabel.size() <= 60 &&
+        (!('sourceReportId' in data) || (data.sourceReportId is string && data.sourceReportId.size() <= 128)) &&
+        data.eligibilityScore is int && data.eligibilityScore >= 0 && data.eligibilityScore <= 100 &&
+        data.eligibilityPassed is bool &&
+        (!('eligibilityNotes' in data) || (data.eligibilityNotes is string && data.eligibilityNotes.size() <= 1000)) &&
+        data.requiredApprovalsCount is int && data.requiredApprovalsCount >= 1 && data.requiredApprovalsCount <= 4 &&
+        data.approvalsCompletedCount is int && data.approvalsCompletedCount >= 0 && data.approvalsCompletedCount <= 4 &&
+        data.status in ['PENDING', 'APPROVED', 'REJECTED', 'ISSUED'] &&
+        (!('rejectionReason' in data) || (data.rejectionReason is string && data.rejectionReason.size() <= 500)) &&
+        (!('issuedCertificateId' in data) || (data.issuedCertificateId is string && data.issuedCertificateId.size() <= 128)) &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidCertificateApproval(data, userId) {
+      return data.userId == userId &&
+        data.applicationId is string && data.applicationId.size() >= 1 && data.applicationId.size() <= 128 &&
+        data.levelIndex is int && data.levelIndex >= 1 && data.levelIndex <= 4 &&
+        data.approverName is string && data.approverName.size() >= 1 && data.approverName.size() <= 100 &&
+        data.approverDesignation is string && data.approverDesignation.size() >= 1 && data.approverDesignation.size() <= 100 &&
+        data.decision in ['APPROVED', 'REJECTED'] &&
+        (!('decisionNote' in data) || (data.decisionNote is string && data.decisionNote.size() <= 500)) &&
+        data.signedDate is string && data.signedDate.size() >= 1 && data.signedDate.size() <= 30 &&
+        (!('signatureImageData' in data) || (data.signatureImageData is string && data.signatureImageData.size() <= 16000)) &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidCertificateRecord(data, userId) {
+      return data.userId == userId &&
+        data.workspaceId is string && data.workspaceId.size() >= 1 && data.workspaceId.size() <= 60 &&
+        data.applicationId is string && data.applicationId.size() >= 1 && data.applicationId.size() <= 128 &&
+        data.templateId is string && data.templateId.size() >= 1 && data.templateId.size() <= 128 &&
+        data.certificateNumber is string && data.certificateNumber.size() >= 4 && data.certificateNumber.size() <= 64 &&
+        data.verificationCode is string && data.verificationCode.size() >= 8 && data.verificationCode.size() <= 64 &&
+        isValidCertCategory(data.category) &&
+        data.recipientDisplayName is string && data.recipientDisplayName.size() >= 1 && data.recipientDisplayName.size() <= 120 &&
+        (!('recipientOrgUnit' in data) || (data.recipientOrgUnit is string && data.recipientOrgUnit.size() <= 120)) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+        (!('description' in data) || (data.description is string && data.description.size() <= 2000)) &&
+        (!('periodLabel' in data) || (data.periodLabel is string && data.periodLabel.size() <= 60)) &&
+        data.issuingDate is string && data.issuingDate.size() >= 1 && data.issuingDate.size() <= 30 &&
+        data.language in ['bn', 'en', 'bilingual'] &&
+        data.issuedFromApprovalCount is int && data.issuedFromApprovalCount >= 1 && data.issuedFromApprovalCount <= 4 &&
+        data.approverSignatures is list && data.approverSignatures.size() >= 1 && data.approverSignatures.size() <= 4 && data.approverSignatures[0] is map &&
+        data.sha256Digest is string && data.sha256Digest.size() == 64 &&
+        data.status in ['ISSUED', 'REVOKED', 'SUPERSEDED'] &&
+        (!('revokedReason' in data) || (data.revokedReason is string && data.revokedReason.size() <= 500)) &&
+        (!('supersededByCertId' in data) || (data.supersededByCertId is string && data.supersededByCertId.size() <= 128)) &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidCertificateVersion(data, userId) {
+      return data.userId == userId &&
+        data.certificateId is string && data.certificateId.size() >= 1 && data.certificateId.size() <= 128 &&
+        data.versionNumber is int && data.versionNumber >= 1 && data.versionNumber <= 500 &&
+        isValidCertStyle(data.style) &&
+        data.language in ['bn', 'en', 'bilingual'] &&
+        data.paperSize in ['A4', 'A5'] &&
+        data.orientation in ['PORTRAIT', 'LANDSCAPE'] &&
+        data.primaryColorHex is string && data.primaryColorHex.size() >= 4 && data.primaryColorHex.size() <= 12 &&
+        data.accentColorHex is string && data.accentColorHex.size() >= 4 && data.accentColorHex.size() <= 12 &&
+        data.borderStyle is string && data.borderStyle.size() >= 1 && data.borderStyle.size() <= 40 &&
+        data.fontStyle is string && data.fontStyle.size() >= 1 && data.fontStyle.size() <= 40 &&
+        data.sealStyle is string && data.sealStyle.size() >= 1 && data.sealStyle.size() <= 40 &&
+        (!('customSubtitle' in data) || (data.customSubtitle is string && data.customSubtitle.size() <= 200)) &&
+        (!('headerNote' in data) || (data.headerNote is string && data.headerNote.size() <= 200)) &&
+        (!('footerNote' in data) || (data.footerNote is string && data.footerNote.size() <= 200)) &&
+        data.showQrCode is bool &&
+        data.showSignatures is bool &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidCertificateAuditLog(data, userId) {
+      return data.userId == userId &&
+        data.action is string && data.action.size() >= 1 && data.action.size() <= 60 &&
+        data.targetType in ['APPLICATION', 'APPROVAL', 'CERTIFICATE', 'VERSION', 'TEMPLATE'] &&
+        data.targetId is string && data.targetId.size() >= 1 && data.targetId.size() <= 128 &&
+        data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 500 &&
+        data.actorLabel is string && data.actorLabel.size() >= 1 && data.actorLabel.size() <= 120 &&
+        data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidCertificateVerification(data, code) {
+      return data.certCode == code &&
+        data.certificateNumber is string && data.certificateNumber.size() >= 4 && data.certificateNumber.size() <= 64 &&
+        data.certificateId is string && data.certificateId.size() >= 1 && data.certificateId.size() <= 128 &&
+        data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128 &&
+        data.recipientLabel is string && data.recipientLabel.size() >= 1 && data.recipientLabel.size() <= 120 &&
+        isValidCertCategory(data.category) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+        data.issuingDate is string && data.issuingDate.size() >= 1 && data.issuingDate.size() <= 30 &&
+        data.status in ['VALID', 'REVOKED', 'SUPERSEDED'] &&
+        data.sha256Digest is string && data.sha256Digest.size() == 64 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+      allow create: if isOwner(userId) && isValidId(userId) &&
+        incoming().keys().hasAll(['userId', 'displayName', 'role', 'workspaceName', 'language', 'themeMode', 'openingBalancePaisa', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'displayName', 'email', 'role', 'workspaceName', 'workspaceLabel', 'language', 'themeMode', 'openingBalancePaisa', 'mfaEnabled', 'notifyTasks', 'notifyDeadlines', 'notifyBackup', 'notifySync', 'notifyDocs', 'notifyWorkflow', 'notifyMaintenance', 'notifyCertificates', 'autoBackupEnabled', 'autoReportReminderEnabled', 'storageSoftLimitMb', 'retentionDays', 'sessionTimeoutMinutes', 'phoneMasked', 'phoneHash', 'phoneVerified', 'authProviders', 'phoneAuthProvider', 'smsOtpEnabled', 'backupScheduleFrequency', 'dailyRetention', 'weeklyRetention', 'monthlyRetention', 'autoPruneBackups', 'createdAt', 'updatedAt']) &&
+        isValidUserProfile(incoming(), userId);
+      allow update: if isOwner(userId) && isValidId(userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        canKeepOrDowngradeRole(existing().role, incoming().role) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'role', 'workspaceName', 'workspaceLabel', 'language', 'themeMode', 'openingBalancePaisa', 'mfaEnabled', 'notifyTasks', 'notifyDeadlines', 'notifyBackup', 'notifySync', 'notifyDocs', 'notifyWorkflow', 'notifyMaintenance', 'notifyCertificates', 'autoBackupEnabled', 'autoReportReminderEnabled', 'storageSoftLimitMb', 'retentionDays', 'sessionTimeoutMinutes', 'phoneMasked', 'phoneHash', 'phoneVerified', 'authProviders', 'phoneAuthProvider', 'smsOtpEnabled', 'backupScheduleFrequency', 'dailyRetention', 'weeklyRetention', 'monthlyRetention', 'autoPruneBackups', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /notes/{noteId} {
+        allow get: if isOwner(userId) && isValidId(noteId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(noteId) &&
+          incoming().keys().hasAll(['userId', 'title', 'content', 'category', 'tags', 'templateName', 'highlighted', 'favorite', 'archived', 'dateLabel', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'title', 'content', 'category', 'tags', 'templateName', 'highlighted', 'favorite', 'archived', 'dateLabel', 'createdAt', 'updatedAt']) &&
+          isValidNote(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(noteId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          isValidNote(incoming(), userId) &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'content', 'category', 'tags', 'templateName', 'highlighted', 'favorite', 'archived', 'dateLabel', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(noteId);
+      }
+
+      match /meetings/{meetingId} {
+        allow get: if isOwner(userId) && isValidId(meetingId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(meetingId) &&
+          incoming().keys().hasAll(['userId', 'refNumber', 'title', 'meetingDate', 'startTime', 'endTime', 'category', 'archived', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'refNumber', 'title', 'meetingDate', 'startTime', 'endTime', 'location', 'category', 'agenda', 'summary', 'decisions', 'followUpTasks', 'aggregateAttendance', 'workspaceId', 'attachments', 'archived', 'createdAt', 'updatedAt']) &&
+          isValidMeeting(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(meetingId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          isValidMeeting(incoming(), userId) &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['refNumber', 'title', 'meetingDate', 'startTime', 'endTime', 'location', 'category', 'agenda', 'summary', 'decisions', 'followUpTasks', 'aggregateAttendance', 'workspaceId', 'attachments', 'archived', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(meetingId);
+      }
+
+      match /activities/{activityId} {
+        allow get: if isOwner(userId) && isValidId(activityId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(activityId) &&
+          incoming().keys().hasAll(['userId', 'title', 'activityDate', 'category', 'status', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'title', 'activityDate', 'category', 'description', 'location', 'relatedDocs', 'budgetRef', 'activityCount', 'workspaceId', 'status', 'createdAt', 'updatedAt']) &&
+          isValidActivity(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(activityId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          isValidActivity(incoming(), userId) &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'activityDate', 'category', 'description', 'location', 'relatedDocs', 'budgetRef', 'activityCount', 'workspaceId', 'status', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(activityId);
+      }
+
+      match /financial_transactions/{txId} {
+        allow get: if isOwner(userId) && isValidId(txId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(txId) &&
+          incoming().keys().hasAll(['userId', 'txType', 'txDate', 'reference', 'category', 'amountPaisa', 'revisionCount', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'txType', 'txDate', 'reference', 'category', 'amountPaisa', 'description', 'receiptName', 'correctionNote', 'revisionCount', 'createdAt', 'updatedAt']) &&
+          isValidTransaction(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(txId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().txType == existing().txType &&
+          incoming().amountPaisa == existing().amountPaisa &&
+          isValidTransaction(incoming(), userId) &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['description', 'correctionNote', 'revisionCount', 'updatedAt']);
+        allow delete: if false;
+      }
+
+      match /decisions/{decisionId} {
+        allow get: if isOwner(userId) && isValidId(decisionId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(decisionId) &&
+          incoming().keys().hasAll(['userId', 'itemType', 'refNumber', 'title', 'decisionDate', 'responsibleRole', 'status', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'itemType', 'refNumber', 'title', 'decisionDate', 'description', 'responsibleRole', 'deadline', 'status', 'createdAt', 'updatedAt']) &&
+          isValidDecision(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(decisionId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          isValidDecision(incoming(), userId) &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['itemType', 'refNumber', 'title', 'decisionDate', 'description', 'responsibleRole', 'deadline', 'status', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(decisionId);
+      }
+
+      match /documents/{docId} {
+        allow get: if isOwner(userId) && isValidId(docId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(docId) &&
+          incoming().keys().hasAll(['userId', 'title', 'category', 'refNumber', 'fileType', 'fileSizeBytes', 'uploadDate', 'sharedScope', 'archived', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly([
+            'userId', 'title', 'category', 'refNumber', 'description', 'fileType', 'fileSizeBytes',
+            'compressedSizeBytes', 'contentHash', 'uploadDate', 'uriString', 'storageRemotePath',
+            'workspaceId', 'sharedScope', 'languageCode', 'approvalStatus', 'verificationCode',
+            'approvedByLabel', 'approvedAtLabel', 'versionNumber', 'previousVersionRef',
+            'revisionHistory', 'documentVersions', 'isFinancialLocked', 'archived', 'createdAt', 'updatedAt'
+          ]) &&
+          isValidArchiveDocument(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(docId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          isValidArchiveDocument(incoming(), userId) &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'category', 'refNumber', 'description', 'fileType', 'fileSizeBytes',
+            'compressedSizeBytes', 'contentHash', 'uriString', 'storageRemotePath',
+            'workspaceId', 'sharedScope', 'languageCode', 'approvalStatus', 'verificationCode',
+            'approvedByLabel', 'approvedAtLabel', 'versionNumber', 'previousVersionRef',
+            'revisionHistory', 'documentVersions', 'isFinancialLocked', 'archived', 'updatedAt'
+          ]);
+        allow delete: if isOwner(userId) && isValidId(docId);
+      }
+
+      match /workspace_members/{memberId} {
+        allow get: if isOwner(userId) && isValidId(memberId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(memberId) &&
+          incoming().keys().hasAll(['userId', 'memberName', 'memberEmail', 'role', 'active', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'memberName', 'memberEmail', 'role', 'active', 'createdAt', 'updatedAt']) &&
+          isValidWorkspaceMember(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(memberId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          isValidWorkspaceMember(incoming(), userId) &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['memberName', 'role', 'active', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(memberId);
+      }
+
+      match /audit_logs/{logId} {
+        allow get: if isOwner(userId) && isValidId(logId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(logId) &&
+          incoming().keys().hasAll(['userId', 'action', 'module', 'summary', 'createdAt']) &&
+          incoming().keys().hasOnly(['userId', 'action', 'module', 'targetRef', 'summary', 'actorEmail', 'previousVersionRef', 'newVersionRef', 'createdAt']) &&
+          isValidAuditLog(incoming(), userId);
+        allow update, delete: if false;
+      }
+
+      match /notifications/{notifId} {
+        allow get: if isOwner(userId) && isValidId(notifId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(notifId) &&
+          incoming().keys().hasAll(['userId', 'title', 'body', 'category', 'read', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'title', 'body', 'category', 'dedupKey', 'read', 'createdAt', 'updatedAt']) &&
+          isValidNotification(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(notifId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          isValidNotification(incoming(), userId) &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['read', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(notifId);
+      }
+
+      match /notebook_designs/{designId} {
+        allow get: if isOwner(userId) && isValidId(designId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(designId) &&
+          incoming().keys().hasAll(['userId', 'presetKey', 'coverTitle', 'paperSize', 'orientation', 'pageStyle', 'primaryColorHex', 'accentColorHex', 'fontSizePt', 'marginPt', 'showDateField', 'showPageNumbers', 'includeCoverPage', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'presetKey', 'coverTitle', 'coverSubtitle', 'paperSize', 'orientation', 'pageStyle', 'primaryColorHex', 'accentColorHex', 'fontSizePt', 'marginPt', 'pageHeading', 'footerText', 'showDateField', 'showPageNumbers', 'includeCoverPage', 'createdAt', 'updatedAt']) &&
+          isValidNotebookDesign(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(designId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          isValidNotebookDesign(incoming(), userId) &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['presetKey', 'coverTitle', 'coverSubtitle', 'paperSize', 'orientation', 'pageStyle', 'primaryColorHex', 'accentColorHex', 'fontSizePt', 'marginPt', 'pageHeading', 'footerText', 'showDateField', 'showPageNumbers', 'includeCoverPage', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(designId);
+      }
+
+      match /register_templates/{templateId} {
+        allow get: if isOwner(userId) && isValidId(templateId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(templateId) &&
+          incoming().keys().hasAll(['userId', 'baseTemplateType', 'name', 'paperSize', 'orientation', 'includeSignatures', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'baseTemplateType', 'name', 'subtitle', 'paperSize', 'orientation', 'includeSignatures', 'footerNote', 'workspaceId', 'createdAt', 'updatedAt']) &&
+          isValidRegisterTemplate(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(templateId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          isValidRegisterTemplate(incoming(), userId) &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['baseTemplateType', 'name', 'subtitle', 'paperSize', 'orientation', 'includeSignatures', 'footerNote', 'workspaceId', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(templateId);
+      }
+
+      match /admin_workspaces/{workspaceId} {
+        allow get: if isOwner(userId) && isValidId(workspaceId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(workspaceId) &&
+          incoming().keys().hasAll(['userId', 'name', 'code', 'level', 'deadlineDayOfMonth', 'active', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'name', 'code', 'level', 'parentWorkspaceName', 'description', 'deadlineDayOfMonth', 'weeklyDeadlineDay', 'authorizedEmails', 'active', 'archived', 'createdAt', 'updatedAt']) &&
+          isValidAdminWorkspace(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(workspaceId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          isValidAdminWorkspace(incoming(), userId) &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'code', 'level', 'parentWorkspaceName', 'description', 'deadlineDayOfMonth', 'weeklyDeadlineDay', 'authorizedEmails', 'active', 'archived', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(workspaceId);
+      }
+
+      match /column_templates/{colTemplateId} {
+        allow get: if isOwner(userId) && isValidId(colTemplateId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(colTemplateId) &&
+          incoming().keys().hasAll(['userId', 'name', 'moduleScope', 'columns', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'name', 'moduleScope', 'columns', 'createdAt', 'updatedAt']) &&
+          isValidColumnTemplate(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(colTemplateId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          isValidColumnTemplate(incoming(), userId) &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'moduleScope', 'columns', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(colTemplateId);
+      }
+
+      match /admin_reports/{reportId} {
+        allow get: if isOwner(userId) && isValidId(reportId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(reportId) &&
+          incoming().keys().hasAll(['userId', 'workspaceId', 'workspaceName', 'reportLevel', 'periodType', 'title', 'refNumber', 'status', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly([
+            'userId', 'workspaceId', 'workspaceName', 'reportLevel', 'periodType', 'periodLabel', 'startDate', 'endDate', 'submissionDeadline',
+            'title', 'refNumber', 'reportingDesk', 'preparedByRole', 'includeBismillahHeader', 'status', 'reviewerComments',
+            'submittedDateLabel', 'reviewedDateLabel', 'revisionHistory',
+            'generalSummary', 'meetingsCount', 'totalAggregateAttendance', 'resolutionsCount', 'meetingHighlights',
+            'activitiesTarget', 'activitiesCompleted', 'activitiesInProgress', 'activityHighlights',
+            'eduSessionsCount', 'eduWorkshopsCount', 'eduTarget', 'eduAchieved', 'eduNotes',
+            'publicationsDistributed', 'circularsIssued', 'documentsArchivedCount', 'distributionNotes',
+            'officeDeskDays', 'administrativeReviewsCount', 'administrativeInitiatives',
+            'booksAvailable', 'booksIssued', 'booksReturned', 'damagedOrMissingBooks', 'readingResourcesCount', 'eduDocumentsArchived',
+            'openingBalancePaisa', 'incomeEntries', 'expenseEntries',
+            'welfareProgramsCount', 'welfareAllocationPaisa', 'welfareNotes',
+            'travelTripsCount', 'travelDaysCount', 'travelExpensePaisa', 'travelNotes',
+            'challengesFaced', 'opportunitiesIdentified', 'proposedActions',
+            'assignedResponsibilitiesSummary', 'pendingTasksCount', 'completedTasksCount',
+            'previousPeriodValue', 'currentPeriodValue', 'targetValue', 'achievementValue', 'annualHighlights',
+            'attachmentRefs', 'columnTemplateId', 'customColumnRows', 'signatureConfigs', 'isRevision', 'revisionNote', 'createdAt', 'updatedAt'
+          ]) &&
+          isValidAdminReport(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(reportId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          isValidAdminReport(incoming(), userId) &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'workspaceId', 'workspaceName', 'reportLevel', 'periodType', 'periodLabel', 'startDate', 'endDate', 'submissionDeadline',
+            'title', 'refNumber', 'reportingDesk', 'preparedByRole', 'includeBismillahHeader', 'status', 'reviewerComments',
+            'submittedDateLabel', 'reviewedDateLabel', 'revisionHistory',
+            'generalSummary', 'meetingsCount', 'totalAggregateAttendance', 'resolutionsCount', 'meetingHighlights',
+            'activitiesTarget', 'activitiesCompleted', 'activitiesInProgress', 'activityHighlights',
+            'eduSessionsCount', 'eduWorkshopsCount', 'eduTarget', 'eduAchieved', 'eduNotes',
+            'publicationsDistributed', 'circularsIssued', 'documentsArchivedCount', 'distributionNotes',
+            'officeDeskDays', 'administrativeReviewsCount', 'administrativeInitiatives',
+            'booksAvailable', 'booksIssued', 'booksReturned', 'damagedOrMissingBooks', 'readingResourcesCount', 'eduDocumentsArchived',
+            'openingBalancePaisa', 'incomeEntries', 'expenseEntries',
+            'welfareProgramsCount', 'welfareAllocationPaisa', 'welfareNotes',
+            'travelTripsCount', 'travelDaysCount', 'travelExpensePaisa', 'travelNotes',
+            'challengesFaced', 'opportunitiesIdentified', 'proposedActions',
+            'assignedResponsibilitiesSummary', 'pendingTasksCount', 'completedTasksCount',
+            'previousPeriodValue', 'currentPeriodValue', 'targetValue', 'achievementValue', 'annualHighlights',
+            'attachmentRefs', 'columnTemplateId', 'customColumnRows', 'signatureConfigs', 'isRevision', 'revisionNote', 'updatedAt'
+          ]);
+        allow delete: if isOwner(userId) && isValidId(reportId);
+      }
+
+      match /custom_registers/{registerId} {
+        allow get: if isOwner(userId) && isValidId(registerId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(registerId) &&
+          incoming().keys().hasAll(['userId', 'name', 'category', 'workspaceId', 'sharedScope', 'archived', 'columns', 'rows', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'name', 'description', 'category', 'workspaceId', 'sharedScope', 'archived', 'columns', 'rows', 'createdAt', 'updatedAt']) &&
+          isValidCustomRegister(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(registerId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          isValidCustomRegister(incoming(), userId) &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'description', 'category', 'workspaceId', 'sharedScope', 'archived', 'columns', 'rows', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(registerId);
+      }
+
+      match /report_designs/{designId} {
+        allow get: if isOwner(userId) && isValidId(designId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(designId) &&
+          incoming().keys().hasAll(['userId', 'title', 'periodType', 'workspaceCategory', 'templateStyle', 'paperSize', 'orientation', 'showPageNumbers', 'showSignatures', 'archived', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly([
+            'userId', 'title', 'subtitle', 'periodType', 'periodLabel', 'startDate', 'endDate', 'workspaceId',
+            'workspaceCategory', 'templateStyle', 'includedSections', 'columnHeadings', 'tableWidthWeights',
+            'paperSize', 'customWidthPt', 'customHeightPt', 'orientation', 'headerText', 'footerText',
+            'showPageNumbers', 'showSignatures', 'signatureLabels', 'signatureConfigs', 'notesAndRemarks', 'includeBismillahOptional',
+            'archived', 'createdAt', 'updatedAt'
+          ]) &&
+          isValidReportDesign(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(designId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          isValidReportDesign(incoming(), userId) &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'subtitle', 'periodType', 'periodLabel', 'startDate', 'endDate', 'workspaceId',
+            'workspaceCategory', 'templateStyle', 'includedSections', 'columnHeadings', 'tableWidthWeights',
+            'paperSize', 'customWidthPt', 'customHeightPt', 'orientation', 'headerText', 'footerText',
+            'showPageNumbers', 'showSignatures', 'signatureLabels', 'signatureConfigs', 'notesAndRemarks', 'includeBismillahOptional',
+            'archived', 'updatedAt'
+          ]);
+        allow delete: if isOwner(userId) && isValidId(designId);
+      }
+
+      match /library_books/{bookId} {
+        allow get: if isOwner(userId) && isValidId(bookId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(bookId) &&
+          incoming().keys().hasAll(['userId', 'title', 'refCode', 'category', 'totalCopies', 'availableCopies', 'issuedCopies', 'returnedCopies', 'damagedOrMissingCopies', 'workspaceId', 'archived', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'title', 'refCode', 'category', 'totalCopies', 'availableCopies', 'issuedCopies', 'returnedCopies', 'damagedOrMissingCopies', 'notes', 'workspaceId', 'archived', 'createdAt', 'updatedAt']) &&
+          isValidLibraryBook(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(bookId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          isValidLibraryBook(incoming(), userId) &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'refCode', 'category', 'totalCopies', 'availableCopies', 'issuedCopies', 'returnedCopies', 'damagedOrMissingCopies', 'notes', 'workspaceId', 'archived', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(bookId);
+      }
+
+      match /backup_records/{backupId} {
+        allow get: if isOwner(userId) && isValidId(backupId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(backupId) &&
+          incoming().keys().hasAll(['userId', 'backupType', 'format', 'status', 'schemaVersion', 'recordCount', 'sizeBytes', 'createdAt']) &&
+          incoming().keys().hasOnly(['userId', 'backupType', 'format', 'status', 'checksumSha256', 'schemaVersion', 'recordCount', 'sizeBytes', 'summaryNote', 'createdAt']) &&
+          isValidBackupRecord(incoming(), userId);
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(backupId);
+      }
+
+      match /system_logs/{logId} {
+        allow get: if isOwner(userId) && isValidId(logId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(logId) &&
+          incoming().keys().hasAll(['userId', 'module', 'severity', 'message', 'retryCount', 'resolved', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'module', 'severity', 'message', 'retryCount', 'resolved', 'createdAt', 'updatedAt']) &&
+          isValidSystemLog(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(logId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          isValidSystemLog(incoming(), userId) &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['retryCount', 'resolved', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(logId);
+      }
+
+      match /ai_assistant_sessions/{sessionId} {
+        allow get: if isOwner(userId) && isValidId(sessionId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(sessionId) &&
+          incoming().keys().hasAll(['userId', 'title', 'mode', 'language', 'privacyConsentAccepted', 'turns', 'archived', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'title', 'mode', 'language', 'privacyConsentAccepted', 'turns', 'lastPromptSummary', 'archived', 'createdAt', 'updatedAt']) &&
+          isValidAiAssistantSession(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(sessionId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          isValidAiAssistantSession(incoming(), userId) &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'mode', 'language', 'privacyConsentAccepted', 'turns', 'lastPromptSummary', 'archived', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(sessionId);
+      }
+
+      match /certificate_templates/{templateId} {
+        allow get: if isOwner(userId) && isValidId(templateId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(templateId) &&
+          incoming().keys().hasAll(['userId', 'name', 'category', 'style', 'language', 'titleBn', 'titleEn', 'primaryColorHex', 'accentColorHex', 'defaultPaperSize', 'defaultOrientation', 'requiredApprovalsCount', 'archived', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'name', 'category', 'style', 'language', 'titleBn', 'titleEn', 'bodyTemplateBn', 'bodyTemplateEn', 'primaryColorHex', 'accentColorHex', 'defaultPaperSize', 'defaultOrientation', 'requiredApprovalsCount', 'archived', 'createdAt', 'updatedAt']) &&
+          isValidCertificateTemplate(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(templateId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          isValidCertificateTemplate(incoming(), userId) &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'category', 'style', 'language', 'titleBn', 'titleEn', 'bodyTemplateBn', 'bodyTemplateEn', 'primaryColorHex', 'accentColorHex', 'defaultPaperSize', 'defaultOrientation', 'requiredApprovalsCount', 'archived', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(templateId);
+      }
+
+      match /certificate_applications/{applicationId} {
+        allow get: if isOwner(userId) && isValidId(applicationId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(applicationId) &&
+          incoming().keys().hasAll(['userId', 'workspaceId', 'templateId', 'category', 'recipientDisplayName', 'title', 'periodLabel', 'eligibilityScore', 'eligibilityPassed', 'requiredApprovalsCount', 'approvalsCompletedCount', 'status', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'workspaceId', 'templateId', 'category', 'recipientDisplayName', 'recipientOrgUnit', 'title', 'achievementSummary', 'periodLabel', 'sourceReportId', 'eligibilityScore', 'eligibilityPassed', 'eligibilityNotes', 'requiredApprovalsCount', 'approvalsCompletedCount', 'status', 'rejectionReason', 'issuedCertificateId', 'createdAt', 'updatedAt']) &&
+          incoming().status in ['PENDING', 'APPROVED'] &&
+          isValidCertificateApplication(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(applicationId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          (incoming().status != 'ISSUED' || (incoming().approvalsCompletedCount >= incoming().requiredApprovalsCount && incoming().issuedCertificateId is string && incoming().issuedCertificateId.size() >= 1)) &&
+          isValidCertificateApplication(incoming(), userId) &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['templateId', 'category', 'recipientDisplayName', 'recipientOrgUnit', 'title', 'achievementSummary', 'periodLabel', 'sourceReportId', 'eligibilityScore', 'eligibilityPassed', 'eligibilityNotes', 'requiredApprovalsCount', 'approvalsCompletedCount', 'status', 'rejectionReason', 'issuedCertificateId', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(applicationId);
+      }
+
+      match /certificate_approvals/{approvalId} {
+        allow get: if isOwner(userId) && isValidId(approvalId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(approvalId) &&
+          incoming().keys().hasAll(['userId', 'applicationId', 'levelIndex', 'approverName', 'approverDesignation', 'decision', 'signedDate', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'applicationId', 'levelIndex', 'approverName', 'approverDesignation', 'decision', 'decisionNote', 'signedDate', 'signatureImageData', 'createdAt', 'updatedAt']) &&
+          isValidCertificateApproval(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(approvalId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().applicationId == existing().applicationId &&
+          isValidCertificateApproval(incoming(), userId) &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['levelIndex', 'approverName', 'approverDesignation', 'decision', 'decisionNote', 'signedDate', 'signatureImageData', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(approvalId);
+      }
+
+      match /certificates/{certificateId} {
+        allow get: if isOwner(userId) && isValidId(certificateId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(certificateId) &&
+          incoming().keys().hasAll(['userId', 'workspaceId', 'applicationId', 'templateId', 'certificateNumber', 'verificationCode', 'category', 'recipientDisplayName', 'title', 'issuingDate', 'language', 'issuedFromApprovalCount', 'approverSignatures', 'sha256Digest', 'status', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'workspaceId', 'applicationId', 'templateId', 'certificateNumber', 'verificationCode', 'category', 'recipientDisplayName', 'recipientOrgUnit', 'title', 'description', 'periodLabel', 'issuingDate', 'language', 'issuedFromApprovalCount', 'approverSignatures', 'sha256Digest', 'status', 'revokedReason', 'supersededByCertId', 'createdAt', 'updatedAt']) &&
+          incoming().status == 'ISSUED' &&
+          isValidCertificateRecord(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(certificateId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          isValidCertificateRecord(incoming(), userId) &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'revokedReason', 'supersededByCertId', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(certificateId);
+      }
+
+      match /certificate_versions/{versionId} {
+        allow get: if isOwner(userId) && isValidId(versionId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(versionId) &&
+          incoming().keys().hasAll(['userId', 'certificateId', 'versionNumber', 'style', 'language', 'paperSize', 'orientation', 'primaryColorHex', 'accentColorHex', 'borderStyle', 'fontStyle', 'sealStyle', 'showQrCode', 'showSignatures', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'certificateId', 'versionNumber', 'style', 'language', 'paperSize', 'orientation', 'primaryColorHex', 'accentColorHex', 'borderStyle', 'fontStyle', 'sealStyle', 'customSubtitle', 'headerNote', 'footerNote', 'showQrCode', 'showSignatures', 'createdAt', 'updatedAt']) &&
+          isValidCertificateVersion(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(versionId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().certificateId == existing().certificateId &&
+          isValidCertificateVersion(incoming(), userId) &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['versionNumber', 'style', 'language', 'paperSize', 'orientation', 'primaryColorHex', 'accentColorHex', 'borderStyle', 'fontStyle', 'sealStyle', 'customSubtitle', 'headerNote', 'footerNote', 'showQrCode', 'showSignatures', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(versionId);
+      }
+
+      match /certificate_audit_logs/{logId} {
+        allow get: if isOwner(userId) && isValidId(logId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(logId) &&
+          incoming().keys().hasAll(['userId', 'action', 'targetType', 'targetId', 'summary', 'actorLabel', 'createdAt']) &&
+          incoming().keys().hasOnly(['userId', 'action', 'targetType', 'targetId', 'summary', 'actorLabel', 'createdAt']) &&
+          isValidCertificateAuditLog(incoming(), userId);
+        allow update, delete: if false;
+      }
+    }
+
+    match /public_verifications/{verificationCode} {
+      allow get: if isValidId(verificationCode) && verificationCode.size() >= 8;
+      allow list: if false;
+      allow create: if isSignedIn() && isValidId(verificationCode) && verificationCode.size() >= 8 &&
+        incoming().keys().hasAll(['verificationCode', 'documentId', 'ownerUid', 'publicTitle', 'docVersion', 'approvalStatus', 'issueDateLabel', 'sha256Hash', 'approvingAccountLabel', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['verificationCode', 'documentId', 'ownerUid', 'publicTitle', 'docVersion', 'approvalStatus', 'issueDateLabel', 'sha256Hash', 'approvingAccountLabel', 'createdAt', 'updatedAt']) &&
+        incoming().ownerUid == request.auth.uid &&
+        isValidPublicVerification(incoming(), verificationCode);
+      allow update: if isSignedIn() && isValidId(verificationCode) && verificationCode.size() >= 8 &&
+        existing().ownerUid == request.auth.uid &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().createdAt == existing().createdAt &&
+        isValidPublicVerification(incoming(), verificationCode) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['publicTitle', 'docVersion', 'approvalStatus', 'issueDateLabel', 'sha256Hash', 'approvingAccountLabel', 'updatedAt']);
+      allow delete: if isSignedIn() && isValidId(verificationCode) && existing().ownerUid == request.auth.uid;
+    }
+
+    match /certificate_verification/{certCode} {
+      allow get: if isValidId(certCode) && certCode.size() >= 8;
+      allow list: if false;
+      allow create: if isSignedIn() && isValidId(certCode) && certCode.size() >= 8 &&
+        incoming().keys().hasAll(['certCode', 'certificateNumber', 'certificateId', 'ownerUid', 'recipientLabel', 'category', 'title', 'issuingDate', 'status', 'sha256Digest', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['certCode', 'certificateNumber', 'certificateId', 'ownerUid', 'recipientLabel', 'category', 'title', 'issuingDate', 'status', 'sha256Digest', 'createdAt', 'updatedAt']) &&
+        incoming().ownerUid == request.auth.uid &&
+        isValidCertificateVerification(incoming(), certCode);
+      allow update: if isSignedIn() && isValidId(certCode) && certCode.size() >= 8 &&
+        existing().ownerUid == request.auth.uid &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().createdAt == existing().createdAt &&
+        isValidCertificateVerification(incoming(), certCode) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+      allow delete: if isSignedIn() && isValidId(certCode) && existing().ownerUid == request.auth.uid;
+    }
+
+    match /phone_links/{phoneHash} {
+      allow get: if isSignedIn() && isValidId(phoneHash) && phoneHash.size() == 64 &&
+        (resource == null || resource.data.ownerUid == request.auth.uid);
+      allow list: if false;
+      allow create: if isSignedIn() && isValidId(phoneHash) && phoneHash.size() == 64 &&
+        !exists(/databases/$(database)/documents/phone_links/$(phoneHash)) &&
+        incoming().keys().hasAll(['phoneHash', 'ownerUid', 'phoneMasked', 'countryCode', 'linkedVia', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['phoneHash', 'ownerUid', 'phoneMasked', 'countryCode', 'linkedVia', 'createdAt', 'updatedAt']) &&
+        isValidPhoneLink(incoming(), phoneHash);
+      allow update: if isSignedIn() && isValidId(phoneHash) && phoneHash.size() == 64 &&
+        existing().ownerUid == request.auth.uid &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().createdAt == existing().createdAt &&
+        isValidPhoneLink(incoming(), phoneHash) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['phoneMasked', 'countryCode', 'linkedVia', 'updatedAt']);
+      allow delete: if isSignedIn() && isValidId(phoneHash) && phoneHash.size() == 64 && existing().ownerUid == request.auth.uid;
+    }
+  }
+}
